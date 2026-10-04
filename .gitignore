@@ -7,3 +7,7 @@ dist
 *.log
 coverage
 eval/results/*.tmp.json
+
+.vercel
+.env*
+!.env.example

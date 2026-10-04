@@ -26,8 +26,12 @@ let cached: Env | null = null;
 
 export function env(): Env {
   if (!cached) {
-    // Treat empty strings ("KEY=") as "not set".
-    const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
+    // Trim stray whitespace/newlines (easy to paste by accident) and treat "KEY=" as "not set".
+    const raw = Object.fromEntries(
+      Object.entries(process.env)
+        .map(([k, v]) => [k, v?.trim()] as const)
+        .filter(([, v]) => v !== undefined && v !== ""),
+    );
     cached = EnvSchema.parse(raw);
   }
   return cached;
