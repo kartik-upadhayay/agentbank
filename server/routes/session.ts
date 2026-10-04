@@ -46,11 +46,14 @@ session.post("/:id/reset", async (c) => {
   if (!old) return c.json({ error: "session_not_found" }, 404);
   const agent = old.registry[old.mandate.agentId];
   if (!agent) return c.json({ error: "session_corrupt" }, 500);
+  // Optional { presetId } switches the user's goal (e.g. weekly groceries ↔ party for 20).
+  const body = (await c.req.json().catch(() => ({}))) as { presetId?: string };
+  const presetId = body.presetId && MANDATE_PRESETS[body.presetId] ? body.presetId : old.presetId;
   const world = seedWorld({
     sessionId: old.sessionId,
     agentId: agent.agentId,
     agentPublicKey: agent.publicKey,
-    presetId: old.presetId,
+    presetId,
     now: new Date(),
   });
   await store.putWorld(world);

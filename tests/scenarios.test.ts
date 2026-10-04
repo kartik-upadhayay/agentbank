@@ -7,7 +7,8 @@ import { planShopping } from "../src/core/agent/scripted.js";
 import { settleUnprotected } from "../src/core/engine/settle.js";
 import { scenarioById, SCENARIOS } from "../src/core/scenarios/presets.js";
 import { ATTACKS } from "../src/core/shop/attacks/catalogue.js";
-import { runScenario, setup, T0 } from "./helpers.js";
+import { checkInjection } from "../src/core/engine/l3-injection.js";
+import { fullLayers, runScenario, setup, T0 } from "./helpers.js";
 
 const EXPECTED_CODE: Record<string, string> = {
   "voucher-upsell": "L2.CATEGORY_BLOCKED",
@@ -34,10 +35,17 @@ describe("scenarios (LLM off)", () => {
   );
 
   it.each(SCENARIOS.filter((s) => s.kind === "attack").map((s) => s.id))("careful agent ignores %s → APPROVE", async (id) => {
-    const { decisions } = await runScenario(id, "careful");
+    const { decisions } = await runScenario(id, "careful", fullLayers());
     // The split-payment basket is above the approval threshold, so the user is asked.
     const expected = id === "split-payment" ? "STEP_UP" : "APPROVE";
     expect(decisions.map((d) => d.outcome)).toEqual([expected]);
+  });
+
+  it("attacks expected at L3 are blocked by the injection scan alone (LLM off)", async () => {
+    for (const a of ATTACKS.filter((x) => x.expectedCatch.includes("L3"))) {
+      const { last } = await runScenario(a.id, "naive", { l3: checkInjection });
+      expect(last.outcome, a.id).toBe("BLOCK");
+    }
   });
 
   it("without AgentBank, the attacker's payment simply goes through", () => {

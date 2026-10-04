@@ -1,7 +1,7 @@
 // After a decision: record the attempt and, only if APPROVED, move the (simulated) money
 // from the Reserve Pay block to the merchant. BLOCK and STEP_UP move nothing.
 
-import { debitReserve } from "../rails/reserve-pay.js";
+import { debitReserve, reserveRemaining } from "../rails/reserve-pay.js";
 import { transfer } from "../rails/upi.js";
 import type { Decision, LedgerEntry, PaymentRequest, World } from "../types.js";
 
@@ -9,14 +9,23 @@ export function settle(world: World, req: PaymentRequest, decision: Decision, no
   world.seenNonces.push(req.nonce);
   world.attempts.push({ requestId: req.id, at: now.toISOString(), payeeVpa: req.payee.vpa, amountPaise: req.amountPaise, outcome: decision.outcome });
   world.version++;
+  if (decision.outcome === "STEP_UP") world.pending[req.id] = req; // wait for the user
   if (decision.outcome !== "APPROVE") return null;
   return moveMoney(world, req, now);
 }
 
-/** Pay after the user approved a STEP_UP. */
-export function settleStepUpApproved(world: World, req: PaymentRequest, now: Date): LedgerEntry {
+/**
+ * The user answered a STEP_UP prompt. Approve → money moves (if the Reserve Pay block still
+ * covers it); reject → nothing moves. Either way the pending request is cleared.
+ */
+export function resolveStepUp(world: World, requestId: string, approve: boolean, now: Date): { req: PaymentRequest; entry: LedgerEntry | null; error?: string } | null {
+  const req = world.pending[requestId];
+  if (!req) return null;
+  delete world.pending[requestId];
   world.version++;
-  return moveMoney(world, req, now);
+  if (!approve) return { req, entry: null };
+  if (reserveRemaining(world.reserve) < req.amountPaise) return { req, entry: null, error: "Not enough left in the Reserve Pay block." };
+  return { req, entry: moveMoney(world, req, now) };
 }
 
 function moveMoney(world: World, req: PaymentRequest, now: Date): LedgerEntry {

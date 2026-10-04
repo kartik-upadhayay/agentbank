@@ -4,19 +4,46 @@
 
 import { Hono } from "hono";
 import { formatRupees } from "../src/core/money.js";
+import { getBudget, getCache, getProviders } from "./deps.js";
 import { env } from "./env.js";
 import { pay } from "./routes/pay.js";
 import { receipts } from "./routes/receipts.js";
 import { session } from "./routes/session.js";
+import { stepup } from "./routes/stepup.js";
 
 export const app = new Hono().basePath("/api");
 
 app.route("/session", session);
 app.route("/pay", pay);
+app.route("/stepup", stepup);
 app.route("/receipts", receipts);
 
-app.get("/health", (c) => {
+// GET /api/health          — configuration at a glance
+// GET /api/health?probe=1  — also sends one tiny request to each AI provider (uses quota)
+app.get("/health", async (c) => {
   const e = env();
+  const providers = getProviders();
+  const probe = c.req.query("probe") === "1";
+  const llm = await Promise.all(
+    providers.map(async (p) => {
+      const info: Record<string, unknown> = { provider: p.name, models: p.models };
+      if (probe) {
+        const t0 = Date.now();
+        try {
+          const r = await p.complete({
+            system: "Reply with JSON only.",
+            user: 'Reply with {"ok": true}',
+            schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
+            timeoutMs: p.name === "ollama" ? e.OLLAMA_TIMEOUT_MS : e.CLOUD_TIMEOUT_MS,
+          });
+          Object.assign(info, { ok: true, model: r.model, ms: Date.now() - t0 });
+        } catch (err) {
+          Object.assign(info, { ok: false, error: (err as Error).message.slice(0, 160), ms: Date.now() - t0 });
+        }
+      }
+      return info;
+    }),
+  );
   return c.json({
     ok: true,
     service: "agentbank",
@@ -24,7 +51,9 @@ app.get("/health", (c) => {
     runtime: e.VERCEL ? "vercel" : "local",
     store: e.STORE,
     bankKey: e.BANK_SIGNING_KEY ? e.BANK_KEY_ID : "missing",
-    llmChain: e.LLM_CHAIN.split(","),
+    llm,
+    llmBudget: getBudget().usage(),
+    cachedVerdicts: getCache().size,
     coreCheck: formatRupees(150000), // proves shared src/core code runs on the server
   });
 });

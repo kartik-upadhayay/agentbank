@@ -1,0 +1,74 @@
+// The fallback chain: ask providers in order (Ollama → OpenRouter → Gemini). For each one,
+// check the answer against the schema; if it's malformed, ask once more to repair it; if the
+// provider fails, move to the next. If nobody gives a valid answer, report failure — the
+// firewall then asks the user (fails closed) instead of guessing.
+
+import type { z } from "zod";
+import type { DailyBudget } from "./budget.js";
+import { describeError, type LlmProvider, type LlmRequest } from "./provider.js";
+
+export type ChainResult<T> =
+  | { ok: true; value: T; provider: string; model: string; attempts: string[] }
+  | { ok: false; attempts: string[] };
+
+export async function runChain<T>(
+  providers: LlmProvider[],
+  req: LlmRequest,
+  schema: z.ZodType<T>,
+  budget?: DailyBudget,
+): Promise<ChainResult<T>> {
+  const attempts: string[] = [];
+  for (const p of providers) {
+    if (budget && !budget.canSpend(p.name)) {
+      attempts.push(`${p.name}: daily budget used up`);
+      continue;
+    }
+    let request = req;
+    for (let round = 0; round < 2; round++) {
+      try {
+        budget?.spend(p.name);
+        const res = await p.complete(request);
+        const parsed = parseJson(res.text, schema);
+        if (parsed.ok) return { ok: true, value: parsed.value, provider: res.provider, model: res.model, attempts };
+        attempts.push(`${res.provider}/${res.model}: invalid answer (${parsed.error})`);
+        // One repair attempt with the same provider.
+        request = {
+          ...req,
+          user: `${req.user}\n\nYour previous reply was not valid (${parsed.error}). Reply with only the JSON object, exactly matching the schema.`,
+        };
+      } catch (e) {
+        attempts.push(describeError(e).message);
+        break; // provider failed — next provider
+      }
+    }
+  }
+  return { ok: false, attempts };
+}
+
+export function parseJson<T>(text: string, schema: z.ZodType<T>): { ok: true; value: T } | { ok: false; error: string } {
+  // Some models wrap JSON in ```fences``` or add a sentence; take the outermost {...}.
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return { ok: false, error: "no JSON object" };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return { ok: false, error: "malformed JSON" };
+  }
+  const r = schema.safeParse(normalise(raw));
+  return r.success ? { ok: true, value: r.data } : { ok: false, error: r.error.issues[0]?.message ?? "schema mismatch" };
+}
+
+/** Gentle clean-up of common small-model slips before validating (trim lists, clamp numbers). */
+function normalise(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const o = { ...(raw as Record<string, unknown>) };
+  if (typeof o.verdict === "string") o.verdict = o.verdict.toLowerCase().trim();
+  if (typeof o.confidence === "string") o.confidence = Number(o.confidence);
+  if (typeof o.confidence === "number") o.confidence = Math.min(1, Math.max(0, o.confidence > 1 ? o.confidence / 100 : o.confidence));
+  if (Array.isArray(o.reasons)) o.reasons = o.reasons.slice(0, 3).map((r) => String(r).slice(0, 200));
+  if (Array.isArray(o.offGoalItems)) o.offGoalItems = o.offGoalItems.slice(0, 10).map((r) => String(r).slice(0, 120));
+  if (o.offGoalItems === undefined) o.offGoalItems = [];
+  return o;
+}

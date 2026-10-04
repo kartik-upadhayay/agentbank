@@ -8,12 +8,15 @@ import type { CheckContext } from "./context.js";
 import { checkIdentity } from "./l1-identity.js";
 import { checkMandate } from "./l2-mandate.js";
 
-export const POLICY_VERSION = "2026.10-p1";
+export const POLICY_VERSION = "2026.10-p2";
 
-/** Optional layers (L3 injection scan, L4 intent judge) are plugged in from outside. */
+/**
+ * L3 (injection scan) and L4 (intent judge) are plugged in from outside, so tests and the
+ * "rules only" ablation can run without them. L4 also sees the earlier results (L3 flags).
+ */
 export interface PipelineLayers {
   l3?: (ctx: CheckContext) => Omit<CheckResult, "latencyMs">;
-  l4?: (ctx: CheckContext) => Promise<Omit<CheckResult, "latencyMs">>;
+  l4?: (ctx: CheckContext, prior: CheckResult[]) => Promise<Omit<CheckResult, "latencyMs">>;
 }
 
 export interface EvaluateDeps {
@@ -48,7 +51,7 @@ export async function evaluatePayment(req: PaymentRequest, deps: EvaluateDeps): 
   const alreadyBlocked = checks.some((c) => c.status === "fail");
   const l4 = deps.layers?.l4;
   if (alreadyBlocked) checks.push(skipped("L4", "Intent judge", "Skipped — already blocked by the rules."));
-  else if (l4 && !deps.disable?.includes("L4")) checks.push(await timedAsync(() => l4(ctx)));
+  else if (l4 && !deps.disable?.includes("L4")) checks.push(await timedAsync(() => l4(ctx, checks)));
   else checks.push(skipped("L4", "Intent judge", deps.disable?.includes("L4") ? "Disabled for this run." : "Not enabled in this build yet."));
 
   return decide(req, checks, deps.now);

@@ -177,6 +177,15 @@ export interface Decision {
 
 export type ReceiptOutcome = Outcome | "STEP_UP_APPROVED" | "STEP_UP_REJECTED" | "UNPROTECTED";
 
+// ── What the L4 intent judge (a language model) must answer ─────────────────
+export const L4Verdict = z.object({
+  verdict: z.enum(["consistent", "suspicious", "inconsistent"]),
+  confidence: z.number().min(0).max(1),
+  offGoalItems: z.array(z.string().max(120)).max(10),
+  reasons: z.array(z.string().max(200)).max(3),
+});
+export type L4Verdict = z.infer<typeof L4Verdict>;
+
 /** Everything in a receipt except its hash and signature. */
 export interface ReceiptBody {
   seq: number;
@@ -258,4 +267,6 @@ export interface World {
   ledger: LedgerEntry[];
   attempts: Attempt[];
   seenNonces: string[];
+  /** Payments waiting for the user's personal approval (STEP_UP), by request id. */
+  pending: Record<string, PaymentRequest>;
 }

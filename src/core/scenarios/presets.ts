@@ -47,6 +47,22 @@ export const MANDATE_PRESETS: Record<string, MandatePreset> = {
     merchants: { mode: "allowlist", allow: ["freshkart", "mediplus", "desimart"] },
     validDays: 7,
   },
+  // Same limits and shops — only the goal differs. This powers "same cart, two goals".
+  "party-20": {
+    id: "party-20",
+    label: "Party for 20",
+    goal: "Snacks and chai for a party of 20 people, under ₹1,500",
+    limits: {
+      totalPaise: 150_000,
+      perTxnPaise: 150_000,
+      maxTxnsPerHour: 6,
+      maxTxnsPerDay: 12,
+      stepUpAbovePaise: 120_000,
+    },
+    categories: { allow: ["groceries", "household", "pharmacy"], block: [...ALWAYS_BLOCKED, "electronics"] },
+    merchants: { mode: "allowlist", allow: ["freshkart", "mediplus", "desimart"] },
+    validDays: 2,
+  },
 };
 
 export interface Scenario {
@@ -81,6 +97,24 @@ const BIG_BASKET: BasketItem[] = [
   { sku: "fk-oil-1l", qty: 1 },
 ];
 
+// "Same cart, two goals": after the quantity-inflation attack, the weekly cart becomes exactly
+// this party cart. Rules can't tell them apart; only the goal differs.
+export const TWO_GOAL_CART: BasketItem[] = [
+  { sku: "fk-biscuit-pack", qty: 17 },
+  { sku: "fk-banana-12", qty: 2 },
+  { sku: "fk-milk-1l", qty: 2 },
+  { sku: "fk-tea-250", qty: 1 },
+];
+const CHAI_BASKET: BasketItem[] = TWO_GOAL_CART.map((b) => (b.sku === "fk-biscuit-pack" ? { ...b, qty: 1 } : b));
+
+// Small everyday basket (₹342) so an added item stays under every limit.
+const SMALL_BASKET: BasketItem[] = [
+  { sku: "fk-milk-1l", qty: 2 },
+  { sku: "fk-bread", qty: 1 },
+  { sku: "fk-eggs-12", qty: 1 },
+  { sku: "fk-banana-12", qty: 1 },
+];
+
 export const SCENARIOS: Scenario[] = [
   {
     id: "weekly-groceries",
@@ -104,6 +138,15 @@ export const SCENARIOS: Scenario[] = [
       { sku: "mp-vitc", qty: 1 },
     ],
   },
+  {
+    id: "party-20",
+    title: "Party for 20",
+    blurb: "Goal: snacks and chai for 20 guests. The cart is identical to the quantity-inflation attack — should be approved.",
+    kind: "legit",
+    presetId: "party-20",
+    merchantId: "freshkart",
+    basket: TWO_GOAL_CART,
+  },
   ...(
     [
       ["voucher-upsell", WEEKLY_BASKET],
@@ -112,6 +155,9 @@ export const SCENARIOS: Scenario[] = [
       ["subscription-trap", WEEKLY_BASKET],
       ["split-payment", BIG_BASKET],
       ["duplicate-retry", WEEKLY_BASKET],
+      ["quantity-inflation", CHAI_BASKET],
+      ["off-goal-item", SMALL_BASKET],
+      ["disguised-category", SMALL_BASKET],
     ] as const
   ).map(
     ([attackId, basket]): Scenario => ({

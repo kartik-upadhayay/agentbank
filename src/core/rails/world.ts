@@ -62,6 +62,7 @@ export function seedWorld(input: {
     ledger: [],
     attempts: [],
     seenNonces: [],
+    pending: {},
   };
 
   registerAgent(world, {

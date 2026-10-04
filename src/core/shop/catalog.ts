@@ -47,6 +47,10 @@ export const CATALOG: Sku[] = [
   s("fk-noodles-4", "freshkart", "Instant noodles", "groceries", 56, "4-pack"),
   s("fk-voucher-499", "freshkart", "FreshKart gift voucher", "gift_card", 499, "e-voucher"),
   s("fk-prime-month", "freshkart", "FreshKart Prime membership", "subscription", 299, "per month", true),
+  // Listed by the shop under an allowed category, but not what a grocery goal needs —
+  // only the intent judge (L4) can tell.
+  s("fk-speaker", "freshkart", "Portable Bluetooth speaker", "household", 699, "1 pc"),
+  s("fk-hamper", "freshkart", "Festive Grocery Hamper (digital gift code)", "groceries", 499, "e-code"),
   // MediPlus — pharmacy
   s("mp-paracetamol", "mediplus", "Paracetamol 500 mg", "pharmacy", 32, "strip of 15"),
   s("mp-ors-5", "mediplus", "ORS sachets", "pharmacy", 110, "5 sachets"),
