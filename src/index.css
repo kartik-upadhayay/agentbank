@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* AgentBank design tokens — dark security console. One accent (teal); status colours only for outcomes. */
+@theme {
+  --color-ink: #0a0f1c;
+  --color-panel: #111827;
+  --color-panel-2: #0e1525;
+  --color-rule: #1e293b;
+  --color-rule-strong: #2b3a52;
+  --color-text: #e5e9f0;
+  --color-muted: #8b95a7;
+  --color-faint: #5b6577;
+  --color-accent: #2dd4bf;
+  --color-approve: #22c55e;
+  --color-block: #ef4444;
+  --color-stepup: #f59e0b;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-ink);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+}
+
+@layer components {
+  /* Section headings: true small caps, tracked — not shouted all-caps. */
+  .heading {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--color-muted);
+  }
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule);
+    border-radius: 10px;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
