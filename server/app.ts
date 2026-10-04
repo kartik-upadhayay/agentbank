@@ -5,8 +5,15 @@
 import { Hono } from "hono";
 import { formatRupees } from "../src/core/money.js";
 import { env } from "./env.js";
+import { pay } from "./routes/pay.js";
+import { receipts } from "./routes/receipts.js";
+import { session } from "./routes/session.js";
 
 export const app = new Hono().basePath("/api");
+
+app.route("/session", session);
+app.route("/pay", pay);
+app.route("/receipts", receipts);
 
 app.get("/health", (c) => {
   const e = env();
