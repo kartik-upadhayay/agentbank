@@ -6,7 +6,7 @@
 
 import { cacheKey, type VerdictCache } from "../llm/cache.js";
 import { runChain } from "../llm/chain.js";
-import type { DailyBudget } from "../llm/budget.js";
+import type { CircuitBreaker, DailyBudget } from "../llm/budget.js";
 import type { LlmProvider } from "../llm/provider.js";
 import { buildIntentUser, INTENT_PROMPT_VERSION, INTENT_SCHEMA, INTENT_SYSTEM, type IntentInput } from "../llm/prompts/intent.v1.js";
 import { merchantByVpa } from "../shop/merchants.js";
@@ -17,6 +17,7 @@ export interface IntentDeps {
   providers: LlmProvider[];
   cache?: VerdictCache;
   budget?: DailyBudget;
+  breaker?: CircuitBreaker;
   /** "live" skips the cache read (still writes), to show a fresh model call on stage. */
   mode?: "cached" | "live";
   timeoutMs?: number | ((provider: string) => number);
@@ -86,7 +87,7 @@ export function makeIntentLayer(deps: IntentDeps) {
       ...p,
       complete: (r: Parameters<LlmProvider["complete"]>[0]) => p.complete({ ...r, timeoutMs: timeoutFor(p.name) }),
     }));
-    const result = await runChain(providers, { system: INTENT_SYSTEM, user: buildIntentUser(input), schema: INTENT_SCHEMA, timeoutMs: 12_000 }, L4Verdict, deps.budget);
+    const result = await runChain(providers, { system: INTENT_SYSTEM, user: buildIntentUser(input), schema: INTENT_SCHEMA, timeoutMs: 12_000 }, L4Verdict, deps.budget, deps.breaker);
 
     if (!result.ok) {
       return {

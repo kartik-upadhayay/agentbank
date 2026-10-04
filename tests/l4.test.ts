@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildIntentInput, makeIntentLayer, verdictToCheck } from "../src/core/engine/l4-intent.js";
 import { evaluatePayment } from "../src/core/engine/pipeline.js";
-import { DailyBudget } from "../src/core/llm/budget.js";
+import { CircuitBreaker, DailyBudget } from "../src/core/llm/budget.js";
 import { MemoryVerdictCache } from "../src/core/llm/cache.js";
 import { parseJson, runChain } from "../src/core/llm/chain.js";
 import { INTENT_SCHEMA, buildIntentUser } from "../src/core/llm/prompts/intent.v1.js";
@@ -66,6 +66,19 @@ describe("LLM chain", () => {
     const budget = new DailyBudget({ openrouter: 0 });
     const r = await runChain([provider("openrouter", async () => ok), provider("gemini", async () => ok)], req, L4Verdict, budget);
     expect(r.ok && r.provider).toBe("gemini");
+  });
+
+  it("circuit breaker: a provider that just timed out is skipped on the next call", async () => {
+    const breaker = new CircuitBreaker(60_000);
+    let ollamaCalls = 0;
+    const slow = provider("ollama", async () => {
+      ollamaCalls++;
+      throw Object.assign(new Error("timeout"), { name: "TimeoutError" });
+    });
+    await runChain([slow, provider("gemini", async () => ok)], req, L4Verdict, undefined, breaker);
+    const r2 = await runChain([slow, provider("gemini", async () => ok)], req, L4Verdict, undefined, breaker);
+    expect(ollamaCalls).toBe(1);
+    expect(r2.attempts[0]).toMatch(/skipped/);
   });
 
   it("parses fenced JSON and fixes small slips", () => {

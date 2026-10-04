@@ -1,0 +1,33 @@
+# The free-model chain (Ollama → Gemini → OpenRouter)
+
+**What it does:** Gets an answer for the intent judge from whichever free model is available, in a fixed order, and never lets a broken model break the demo.
+
+**Pitch line:** "Zero cost, works offline, and fails safe."
+
+## How it works
+
+- **Providers** (`src/core/llm/`): three small adapters using plain `fetch`, no SDKs:
+  - `ollama.ts` runs **qwen3:8b on the laptop**. It's free, unlimited and works without wifi. JSON schema enforced, thinking off, temperature 0, kept loaded for an hour.
+  - `gemini.ts` uses the **Google AI Studio free tier** (`gemini-3.5-flash-lite`, then `gemini-3.8-flash`).
+  - `openrouter.ts` uses **free OpenRouter models** (`nemotron-3-super`, then Gemma, then Qwen). The limit is 50 requests a day, so it's the last resort.
+- **Chain** (`chain.ts`): tries providers in `LLM_CHAIN` order, validates every answer against the schema, repairs once, then moves on. If all fail, L4 reports an error and the payment goes to the user (STEP-UP).
+- **Circuit breaker** (`budget.ts`): a provider that times out or is unreachable is skipped for 2 minutes, so payments don't keep waiting for a dead model.
+- **Daily budget** (`budget.ts`): stops at 45 OpenRouter / 200 Gemini calls a day, before the free limits, so the demo never hits a quota error.
+- **Cache** (`cache.ts`): key = hash of (prompt version + structured input). The same question returns the stored answer instantly and is shown as **cached**. The console's **Live** toggle forces a fresh call.
+
+Settings (in `.env.local`, or Vercel environment variables): `LLM_CHAIN`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS`, `GEMINI_MODEL`, `OPENROUTER_MODELS`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`. Vercel has no GPU, so it uses `LLM_CHAIN=gemini,openrouter`.
+
+## Entry point
+
+`server/deps.ts` → `firewallLayers()` builds the chain · `GET /api/health?probe=1` tests every provider
+
+## Judge questions
+
+**Q: What happens when the internet goes down on stage?**
+A: Ollama answers from the laptop. If Ollama is also stopped, payments that pass the rules go to the user for approval: nothing unsafe gets through.
+
+**Q: Free models change all the time. What then?**
+A: Model names are settings, not code. `/api/health?probe=1` shows which ones answer; update the setting and restart.
+
+**Q: Why not one big paid model?**
+A: Zero budget, and a firewall shouldn't depend on one vendor. The chain shows the design works with any model that can return JSON.

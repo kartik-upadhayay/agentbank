@@ -4,7 +4,7 @@
 import { checkInjection } from "../src/core/engine/l3-injection.js";
 import { makeIntentLayer } from "../src/core/engine/l4-intent.js";
 import type { PipelineLayers } from "../src/core/engine/pipeline.js";
-import { DailyBudget } from "../src/core/llm/budget.js";
+import { CircuitBreaker, DailyBudget } from "../src/core/llm/budget.js";
 import { MemoryVerdictCache } from "../src/core/llm/cache.js";
 import { geminiProvider } from "../src/core/llm/gemini.js";
 import { ollamaProvider } from "../src/core/llm/ollama.js";
@@ -18,6 +18,7 @@ let store: Store | null = null;
 let providers: LlmProvider[] | null = null;
 let cache: MemoryVerdictCache | null = null;
 let budget: DailyBudget | null = null;
+const breaker = new CircuitBreaker(120_000);
 
 export function getStore(): Store {
   // Supabase store arrives in Phase 3; until then everything is in memory.
@@ -65,6 +66,7 @@ export function firewallLayers(mode: "cached" | "live" = "cached"): PipelineLaye
       providers: getProviders(),
       cache: getCache(),
       budget: getBudget(),
+      breaker,
       mode,
       timeoutMs: (p) => (p === "ollama" ? e.OLLAMA_TIMEOUT_MS : e.CLOUD_TIMEOUT_MS),
     }),

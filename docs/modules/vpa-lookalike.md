@@ -5,6 +5,7 @@
 **Pitch line:** "A human might miss one letter. An agent will happily pay it. We never do."
 
 ## How it works
+
 - The bank keeps the list of **verified merchant UPI IDs** (like verified merchant QR codes).
 - An exact match is fine. Anything else is compared against every verified ID using five signals:
   1. **Same name, different bank handle** — `freshkart@okaxl`, `freshkart@ybl`
@@ -16,9 +17,11 @@
 - Unrelated IDs (`ravi.sharma@okhdfc`) are not flagged here — they're caught as "not a verified merchant" instead.
 
 ## Entry point
+
 `src/core/engine/l2/vpa-lookalike.ts` → `findLookalike()` · tests: `tests/vpa.test.ts`
 
 ## Judge questions
+
 **Q: Wouldn't the merchant allow-list already block these?**
 A: Yes, it would block them — but the reason matters. "Unknown payee" is vague; "this imitates FreshKart" tells the user they were being *phished*, and it works even in "any verified merchant" mode where there's no allow-list.
 

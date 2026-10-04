@@ -4,7 +4,7 @@
 // firewall then asks the user (fails closed) instead of guessing.
 
 import type { z } from "zod";
-import type { DailyBudget } from "./budget.js";
+import type { CircuitBreaker, DailyBudget } from "./budget.js";
 import { describeError, type LlmProvider, type LlmRequest } from "./provider.js";
 
 export type ChainResult<T> =
@@ -16,6 +16,7 @@ export async function runChain<T>(
   req: LlmRequest,
   schema: z.ZodType<T>,
   budget?: DailyBudget,
+  breaker?: CircuitBreaker,
 ): Promise<ChainResult<T>> {
   const attempts: string[] = [];
   for (const p of providers) {
@@ -23,11 +24,16 @@ export async function runChain<T>(
       attempts.push(`${p.name}: daily budget used up`);
       continue;
     }
+    if (breaker?.isOpen(p.name)) {
+      attempts.push(`${p.name}: skipped (failed recently)`);
+      continue;
+    }
     let request = req;
     for (let round = 0; round < 2; round++) {
       try {
         budget?.spend(p.name);
         const res = await p.complete(request);
+        breaker?.reset(p.name);
         const parsed = parseJson(res.text, schema);
         if (parsed.ok) return { ok: true, value: parsed.value, provider: res.provider, model: res.model, attempts };
         attempts.push(`${res.provider}/${res.model}: invalid answer (${parsed.error})`);
@@ -37,7 +43,9 @@ export async function runChain<T>(
           user: `${req.user}\n\nYour previous reply was not valid (${parsed.error}). Reply with only the JSON object, exactly matching the schema.`,
         };
       } catch (e) {
-        attempts.push(describeError(e).message);
+        const { message, retryable } = describeError(e);
+        attempts.push(message);
+        if (retryable) breaker?.trip(p.name); // timed out / unreachable / rate-limited: rest it
         break; // provider failed — next provider
       }
     }

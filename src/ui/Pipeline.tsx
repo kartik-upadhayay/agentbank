@@ -27,7 +27,9 @@ export function Pipeline({ decision, revealed, bypassed, sending }: { decision: 
     <section className="panel" aria-label="Firewall layers">
       <header className="flex items-center justify-between border-b border-rule px-4 py-2.5">
         <h2 className="heading">Firewall</h2>
-        <span className="text-xs text-muted">{bypassed ? "Protection off — nothing is checked" : "Cheapest checks first"}</span>
+        <span className="text-xs text-muted" aria-live="polite">
+          {bypassed ? "Protection off — nothing is checked" : sending ? "Evaluating… the intent check can take a few seconds" : "Cheapest checks first"}
+        </span>
       </header>
       <ol className="px-4 py-3">
         {LAYERS.map((meta, i) => {
@@ -67,6 +69,8 @@ function LayerRow({
   const color = NODE_COLOR[status];
   const lit = status !== "pending" && status !== "bypassed" && status !== "skipped";
   const rules = (check?.evidence.rules as RuleResult[] | undefined) ?? [];
+  const flags = (check?.evidence.flags as { segmentId: string; summary: string }[] | undefined) ?? [];
+  const offGoal = ((check?.evidence.verdict as { offGoalItems?: string[] } | undefined)?.offGoalItems ?? []).slice(0, 4);
   return (
     <li className="relative grid grid-cols-[28px_1fr] gap-3 pb-4 last:pb-1">
       {/* rail */}
@@ -107,7 +111,17 @@ function LayerRow({
         {check && (
           <motion.div initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
             <p className={`mt-1 text-sm ${check.status === "skipped" ? "text-faint" : "text-text/90"}`}>{check.reason}</p>
-            {check.status !== "skipped" && <p className="mono mt-0.5 text-xs text-muted">{check.code}</p>}
+            {check.status !== "skipped" && (
+              <p className="mono mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                <span>{check.code}</span>
+                {check.engine && (
+                  <span className="text-faint">
+                    · {check.engine.provider} · {check.engine.model.replace(/:free$/, "").split("/").pop()}
+                    {check.engine.cached && <span className="ml-1.5 rounded border border-rule px-1 text-[10px] text-muted">cached</span>}
+                  </span>
+                )}
+              </p>
+            )}
             {rules.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-1" aria-label={`${meta.name}: individual rules`}>
                 {rules.map((r) => (
@@ -120,6 +134,20 @@ function LayerRow({
                   >
                     {r.status === "pass" ? "✓" : r.status === "warn" ? "!" : "✕"} {r.rule}
                   </li>
+                ))}
+              </ul>
+            )}
+            {flags.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-stepup" aria-label="Injection findings">
+                {flags.slice(0, 3).map((f) => (
+                  <li key={f.segmentId}>⚑ {f.summary}</li>
+                ))}
+              </ul>
+            )}
+            {offGoal.length > 0 && check.status !== "pass" && (
+              <ul className="mt-2 flex flex-wrap gap-1" aria-label="Items that don't fit the goal">
+                {offGoal.map((item) => (
+                  <li key={item} className="rounded border border-block/50 px-1.5 py-px text-[11px] text-block">{item}</li>
                 ))}
               </ul>
             )}

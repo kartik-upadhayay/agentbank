@@ -5,6 +5,7 @@
 **Pitch line:** "Most attacks die here, in under a millisecond, without any AI at all."
 
 ## How it works
+
 - **Payee:** must be a verified merchant on the mandate's list. Unknown UPI IDs are person-to-person transfers and are blocked. Lookalike IDs are blocked (see `vpa-lookalike.md`).
 - **Categories:** every cart item must be in an allowed category (groceries, household, pharmacy). Gift cards, vouchers, crypto, subscriptions, donations etc. are blocked. Auto-renewing items are never allowed.
 - **Cart integrity:** the bank recomputes the total from the **merchant's own catalogue prices**, not from the page. If the page "updates the total" or changes a price, the numbers don't match.
@@ -14,9 +15,11 @@
 The rules run in a fixed order so the **most specific reason** is shown first (e.g. "lookalike UPI ID" rather than just "unknown payee").
 
 ## Entry point
+
 `src/core/engine/l2-mandate.ts` → `checkMandate()` · rules in `src/core/engine/l2/` (`merchant`, `category`, `cart-integrity`, `amount`, `velocity`, `vpa-lookalike`)
 
 ## Judge questions
+
 **Q: UPI Reserve Pay already has limits. What's new?**
 A: Limits check *how much*. We also check *to whom*, *for what*, *how often* and whether the amount matches the cart — and L4 checks whether it matches what the user actually asked for. A tricked agent can stay inside the limit; Reserve Pay lets it through, we don't.
 

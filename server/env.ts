@@ -12,7 +12,8 @@ const EnvSchema = z.object({
   LLM_CHAIN: z.string().default("ollama,gemini,openrouter"),
   OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().default("qwen3:8b"),
-  OLLAMA_TIMEOUT_MS: z.coerce.number().default(12_000),
+  // On the laptop GPU a warm qwen3:8b answers in ~1–2 s; past this, fall through to the cloud.
+  OLLAMA_TIMEOUT_MS: z.coerce.number().default(8_000),
   OPENROUTER_API_KEY: z.string().optional(),
   // Free models change often — check https://openrouter.ai/models?q=free and update here.
   OPENROUTER_MODELS: z.string().default("nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-31b-it:free,qwen/qwen3.8-27b:free"),

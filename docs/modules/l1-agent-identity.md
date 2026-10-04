@@ -5,6 +5,7 @@
 **Pitch line:** "An unknown or revoked agent gets nothing — not even an explanation of why. It's stopped at the door."
 
 ## How it works
+
 - Every agent has an **Ed25519 key pair** (the same kind of signature SSH and many bank APIs use). The private key stays with the agent; only the public key is registered with the bank.
 - The agent **signs every payment request**. The bank re-checks the signature with the registered public key — change one rupee in the request and the signature no longer matches (`L1.BAD_SIGNATURE`).
 - The registry entry has a **status** (active / suspended / revoked) and an **expiry date**. Revoking an agent makes its very next payment fail (`L1.AGENT_REVOKED`).
@@ -14,9 +15,11 @@
 In the demo, the agent's key is generated **in the browser** and never sent to the server — which shows the agent and the bank really are separate parties.
 
 ## Entry point
+
 `src/core/engine/l1-identity.ts` → `checkIdentity()` · registry: `src/core/rails/uap-registry.ts`
 
 ## Judge questions
+
 **Q: Is this the real UAP registry?**
 A: No — it's a faithful simulation of what NPCI announced at Global Fintech Fest (Sept 2026): a registry of verified agents with scopes and monthly limits. When the real API exists, this layer swaps its lookup function and nothing else changes.
 

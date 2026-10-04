@@ -3,6 +3,27 @@
 
 import type { ProviderName } from "./provider.js";
 
+/**
+ * Circuit breaker: after a provider times out or is unreachable, skip it for a while instead of
+ * making every payment wait for the same timeout again. (E.g. Ollama stopped → straight to cloud.)
+ */
+export class CircuitBreaker {
+  private openUntil = new Map<ProviderName, number>();
+  constructor(private cooldownMs = 120_000) {}
+
+  isOpen(p: ProviderName, now = Date.now()): boolean {
+    return (this.openUntil.get(p) ?? 0) > now;
+  }
+
+  trip(p: ProviderName, now = Date.now()): void {
+    this.openUntil.set(p, now + this.cooldownMs);
+  }
+
+  reset(p: ProviderName): void {
+    this.openUntil.delete(p);
+  }
+}
+
 export class DailyBudget {
   private day = "";
   private counts = new Map<ProviderName, number>();

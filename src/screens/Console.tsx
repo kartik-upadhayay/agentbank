@@ -7,10 +7,13 @@ import { Play, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { formatRupees } from "../core/money";
 import { SCENARIOS } from "../core/scenarios/presets";
+import { attackById } from "../core/shop/attacks/catalogue";
 import { useConsole, type ConsoleState, type PaymentStep } from "../lib/useConsole";
 import { AgentLog } from "../ui/AgentLog";
 import { DecisionStamp } from "../ui/DecisionStamp";
+import { LlmChip } from "../ui/LlmChip";
 import { Pipeline } from "../ui/Pipeline";
+import { StepUpSheet } from "../ui/StepUpSheet";
 import { MonoId, Segmented, Toggle } from "../ui/primitives";
 import { ReceiptCard } from "../ui/ReceiptCard";
 import { AgentCard, LedgerCard, MandateCard, ReserveGauge } from "../ui/SessionPanels";
@@ -72,13 +75,42 @@ export function Console() {
           sending={step?.status === "sending"}
         />
         {step && step.status === "done" && <Verdict step={step} c={c} />}
+        {step?.decision?.outcome === "STEP_UP" && !step.followUp && !c.stepUpStep && (
+          <button
+            type="button"
+            onClick={() => c.openStepUp(stepIndex)}
+            className="w-full rounded-md border border-stepup/50 bg-stepup/10 py-2 text-sm font-medium text-stepup hover:bg-stepup/15"
+          >
+            Review the approval request
+          </button>
+        )}
         {!step && (
           <p className="panel px-4 py-3 text-sm text-muted">
             Run the agent. Every payment it tries to make comes here first, and money moves only if the firewall approves.
           </p>
         )}
+        {step?.followUp && (
+          <DecisionStamp
+            outcome={step.followUp.receipt.outcome}
+            reason={
+              step.followUp.note ??
+              (step.followUp.receipt.outcome === "STEP_UP_APPROVED" ? "You approved it, so the money moved." : "You declined it. No money moved.")
+            }
+            amountPaise={step.request.amountPaise}
+            payee={step.request.payee.vpa}
+          />
+        )}
+        {step?.followUp && <ReceiptCard receipt={step.followUp.receipt} verified={step.followUp.verified} />}
         {step?.receipt && step.status === "done" && <ReceiptCard receipt={step.receipt} verified={step.verified} />}
       </div>
+
+      <StepUpSheet
+        step={c.stepUpStep}
+        agentName={c.session?.agent?.name ?? "The agent"}
+        thresholdPaise={c.session?.mandate.limits.stepUpAbovePaise ?? 0}
+        onAnswer={c.answerStepUp}
+        onClose={c.dismissStepUp}
+      />
     </div>
   );
 }
@@ -86,12 +118,15 @@ export function Console() {
 function Controls({ c, running, onRun }: { c: ConsoleState; running: boolean; onRun: () => void }) {
   const legit = SCENARIOS.filter((s) => s.kind === "legit");
   const attacks = SCENARIOS.filter((s) => s.kind === "attack");
+  // Attacks that stay inside every rule — the reason the intent judge (L4) exists.
+  const needsIntent = (id: string) => !!attackById(id)?.expectedCatch.every((l) => l === "L4");
   const current = SCENARIOS.find((s) => s.id === c.scenarioId);
   return (
     <section className="panel p-4" aria-label="Scenario controls">
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <ScenarioGroup label="Normal shopping" items={legit} c={c} disabled={running} />
-        <ScenarioGroup label="Attacks hidden in the shop" items={attacks} c={c} disabled={running} danger />
+        <ScenarioGroup label="Attacks the rules catch" items={attacks.filter((s) => !needsIntent(s.id))} c={c} disabled={running} danger />
+        <ScenarioGroup label="Attacks only intent catches" items={attacks.filter((s) => needsIntent(s.id))} c={c} disabled={running} danger />
       </div>
       {current && <p className="mt-3 text-sm text-muted">{current.blurb}</p>}
 
@@ -118,6 +153,19 @@ function Controls({ c, running, onRun }: { c: ConsoleState; running: boolean; on
             )
           }
         />
+        <div className="flex items-center gap-2">
+          <LlmChip last={c.lastL4} health={c.health} />
+          <Segmented
+            label="Intent check answers"
+            value={c.llmMode}
+            onChange={c.setLlmMode}
+            disabled={running}
+            options={[
+              { value: "cached", label: "Cached" },
+              { value: "live", label: "Live" },
+            ]}
+          />
+        </div>
         <div className="ml-auto flex items-center gap-3">
           {c.session && <MonoId value={c.session.sessionId} chars={16} />}
           <button
