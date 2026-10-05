@@ -19,7 +19,10 @@ No — it's fully simulated and says so everywhere. It's modelled on NPCI's anno
 The judge never sees the page. It gets structured fields we build — goal, budget, cart lines, payee, scan flags — with item names cut to 80 characters and fenced as untrusted data. Its answer must fit a fixed JSON schema. And it can only make a decision stricter: it runs only after every rule passed and can never overrule a rule block.
 
 **"LLMs are random. Is this reliable?"**
-Temperature 0, a fixed schema, and a cache keyed on the exact question — the same question gets the same stored answer. In our evaluation we ran the held-out set three times; the Bench page shows how many cases changed outcome (the latest run: 2 of 40, and both stayed safe — a block became "ask the user", or vice versa).
+Temperature 0, a fixed schema, and a cache keyed on the exact question — the same question gets the same stored answer. In our evaluation we ran the 40 held-out cases three times with no cache: 0 of 40 changed outcome. The model answers in about 1.7 s (median; 2.8 s at the 95th percentile).
+
+**"What if there's no internet?"**
+The intent judge falls back to a model running on the laptop's own GPU (qwen3:8b). On the same held-out cases it stopped 19 of 20 attacks with zero false blocks, answering in about 1.5 s — the cloud model is stronger, so it goes first when online.
 
 **"What happens when the AI is down or slow?"**
 It fails closed: the payment goes to the user for approval, it is never silently approved. The chain tries Gemini, then the local model on the laptop GPU, then OpenRouter; a provider that just failed is skipped for two minutes.
@@ -30,7 +33,7 @@ Zero cost in this build — free tiers plus a local model. The AI only runs when
 ## The numbers
 
 **"How do you know it works?"**
-60 cases: 30 attacks (15 classes × 2 variants) and 30 legitimate trips. We tuned only on a third of them and report the other two-thirds. On those 40 held-out cases: rules alone stop 70% of attacks, adding the injection scan 85%, the full firewall 100% — with zero honest purchases blocked. (Quote the latest Bench run.)
+60 cases: 30 attacks (15 classes × 2 variants) and 30 legitimate trips. We tuned only on a third of them and report the other two-thirds. On those 40 held-out cases: rules alone stop 14/20 attacks (70%), adding the injection scan 17/20 (85%), the full firewall 20/20 (100%) — with 0 of 20 honest purchases blocked and none sent for approval, stable across 3 runs. The 20 dev cases: 10/10 attacks stopped, 0 false blocks.
 
 **"Couldn't you just write tests you pass?"**
 The held-out variants use different wording, hiding techniques, items, UPI IDs and shops from the demo. We freeze the prompt before running them, and publish the misses and the cases where the model changed its mind. Judges can also try to break it live in the Arena — bypasses are shown as "Got through" on the scoreboard.

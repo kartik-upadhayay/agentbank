@@ -30,8 +30,9 @@ Outcome: **Approve**, **Block**, or **Step-up** (ask the user, in English or ह
 | Rules only (L1 + L2) | 14 / 20 | 0 / 20 |
 | Rules + injection scan (L1–L3) | 17 / 20 | 0 / 20 |
 | Full firewall (L1–L4) | **20 / 20** | **0 / 20** |
+| Full firewall, offline (qwen3:8b on the laptop GPU) | 19 / 20 | 0 / 20 |
 
-Reproduce: `npm run eval -- --provider gemini --split test --ablation --repeat 3`
+Intent judge (Gemini): median 1.7 s, 0 of 40 outcomes changed across 3 runs. Reproduce: `npm run eval -- --provider gemini --split test --ablation --repeat 3`
 
 ## Why it's different
 

@@ -41,9 +41,15 @@ const LAYER_NAME: Record<(typeof LAYERS)[number], string> = { L1: "Identity", L2
 
 export function Bench() {
   const [report, setReport] = useState<EvalReport | null>(null);
+  const [offline, setOffline] = useState<EvalReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Optional: the same held-out cases judged by the local model on the laptop GPU (works with no internet).
+    fetch("/eval/offline.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setOffline)
+      .catch(() => {});
     fetch("/eval/latest.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("No evaluation published yet — run `npm run eval -- --publish`."))))
       .then(setReport)
@@ -99,6 +105,8 @@ export function Bench() {
         <p className="mt-1 text-sm text-muted">The same held-out cases with layers switched off. Rules alone miss attacks that stay inside the limits; the intent judge closes that gap without blocking real shopping.</p>
         <Ablation configs={report.configs} />
       </section>
+
+      {offline?.configs.full && <OfflineNote online={full} onlineMs={lat.p50} offline={offline} />}
 
       {/* Class × layer */}
       <section className="panel mt-6 overflow-x-auto p-5" aria-labelledby="matrix">
@@ -178,6 +186,44 @@ export function Bench() {
         </div>
       </section>
     </div>
+  );
+}
+
+function OfflineNote({ online, onlineMs, offline }: { online: ConfigSummary; onlineMs: number | null; offline: EvalReport }) {
+  const off = offline.configs.full!;
+  const lat = offline.modelLatency;
+  return (
+    <section className="panel mt-6 p-5" aria-labelledby="offline">
+      <h2 id="offline" className="text-lg font-semibold tracking-tight">With no internet</h2>
+      <p className="mt-1 text-sm text-muted">The same held-out cases, with the intent judge running on the presenter's laptop GPU ({offline.meta.models.join(", ") || "local model"}) instead of the cloud.</p>
+      <table className="mt-4 w-full max-w-3xl text-sm">
+        <thead>
+          <tr className="border-b border-rule text-left text-xs text-muted">
+            <th className="py-1.5 font-medium">Intent judge</th>
+            <th className="py-1.5 text-right font-medium">Attacks stopped</th>
+            <th className="py-1.5 text-right font-medium">False blocks</th>
+            <th className="py-1.5 text-right font-medium">Median response</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-rule/60">
+            <td className="py-1.5">Cloud (default)</td>
+            <td className="py-1.5 text-right">{online.stopped}/{online.attacks}</td>
+            <td className="py-1.5 text-right">{online.falseBlocks}/{online.legit}</td>
+            <td className="py-1.5 text-right">{onlineMs !== null ? fmtMs(onlineMs) : "—"}</td>
+          </tr>
+          <tr>
+            <td className="py-1.5">Laptop GPU, offline</td>
+            <td className="py-1.5 text-right">{off.stopped}/{off.attacks}</td>
+            <td className="py-1.5 text-right">{off.falseBlocks}/{off.legit}</td>
+            <td className="py-1.5 text-right">{lat?.p50 ? fmtMs(lat.p50) : "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      {offline.misses.length > 0 && (
+        <p className="mt-3 text-xs text-faint">Offline miss: {offline.misses.map((m) => `${m.class} (${m.id})`).join(", ")}. Online, the cloud model judges first and the laptop model is the fallback.</p>
+      )}
+    </section>
   );
 }
 

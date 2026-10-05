@@ -30,7 +30,7 @@ Screen: the console at `/` on the projector (1920×1080, browser zoom 100%). Sec
 | **1:30** | Pick **Quantity inflation** → Run. | "This one stays inside every limit. Allowed category, verified shop, under budget. 17 packs of biscuits for one week's groceries." L1–L3 green, L4 red: *Blocked*. "Rules pass it. Our intent check doesn't." |
 | **1:45** | Pick **Party for 20** → Run. | "Now the exact same cart — but the user's goal is snacks for a party of 20." → *Approved*. "**Same cart, two goals. Rules can't tell them apart. Intent can.** And the AI can only say no — it can never overrule a rule." |
 | **2:00** | Toggle **Live arena**. QR fills the screen. | "Don't take our word for it. Scan this, pick an attack, write your own hidden text, and try to get it past us." Wait for 2–3 arrivals; point at the firewall replaying each one. "Each one runs through the real firewall — and you can verify your receipt on your own phone." |
-| **2:40** | Switch to the **Bench** tab. | "We tested 60 cases. On the 40 held out from tuning: rules alone stop 70% of attacks, adding the injection scan 85%, and the full firewall 100% — with zero honest purchases blocked." |
+| **2:40** | Switch to the **Bench** tab. | "We tested 60 cases. On the 40 held out from tuning: rules alone stop 70% of attacks, adding the injection scan 85%, and the full firewall 100% — with zero honest purchases blocked, the same answer three runs in a row. And with no internet, the model on this laptop still stops 19 of 20." |
 | **2:55** | Back to console. | "UPI is building the rails for AI agents. AgentBank is the trust layer on top. Thank you." |
 
 Numbers on the Bench are from `npm run eval -- --provider gemini --split test --ablation --repeat 3`; quote whatever the latest run says.
