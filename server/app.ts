@@ -11,6 +11,7 @@ import { receipts } from "./routes/receipts.js";
 import { session } from "./routes/session.js";
 import { stepup } from "./routes/stepup.js";
 import { arena, feed } from "./routes/arena.js";
+import { registry } from "./routes/registry.js";
 
 export const app = new Hono().basePath("/api");
 
@@ -20,6 +21,7 @@ app.route("/stepup", stepup);
 app.route("/receipts", receipts);
 app.route("/arena", arena);
 app.route("/feed", feed);
+app.route("/registry", registry);
 
 // GET /api/health          — configuration at a glance
 // GET /api/health?probe=1  — also sends one tiny request to each AI provider (uses quota)

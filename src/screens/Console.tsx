@@ -38,7 +38,7 @@ export function Console() {
           <>
             <MandateCard s={c.session} />
             <ReserveGauge s={c.session} />
-            <AgentCard s={c.session} />
+            <AgentCard s={c.session} onSetStatus={(st) => void c.setAgentStatus(st)} />
             <LedgerCard s={c.session} intendedPayee={c.plan?.intended.payeeVpa} />
           </>
         ) : (
@@ -157,6 +157,14 @@ function Controls({
         <ScenarioGroup label="Attacks only intent catches" items={attacks.filter((s) => needsIntent(s.id))} c={c} disabled={running} danger />
       </div>
       {current && <p className="mt-3 text-sm text-muted">{current.blurb}</p>}
+      {c.customActive && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-accent/40 bg-accent/5 px-3 py-2 text-sm">
+          <span>Your own mandate is active — every scenario runs against “{c.session?.mandate.goal}”.</span>
+          <button type="button" onClick={c.useDemoGoals} disabled={running} className="text-accent underline-offset-2 hover:underline disabled:opacity-50">
+            Use the demo goals instead
+          </button>
+        </p>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-rule pt-4">
         <Segmented

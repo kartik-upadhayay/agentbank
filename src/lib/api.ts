@@ -3,6 +3,7 @@
 
 import type { ArenaParams } from "../core/arena/arena";
 import type { SessionView } from "../core/rails/view";
+import type { CustomMandateInput } from "../core/scenarios/presets";
 import type { ArenaAttackRecord, FeedEvent, LeaderRow, Scoreboard } from "../core/store/store";
 import type { Decision, LedgerEntry, PaymentRequest, Receipt } from "../core/types";
 
@@ -40,8 +41,9 @@ export interface Health {
 
 export const api = {
   health: () => call<Health>("/health"),
-  createSession: (agentPublicKey: string, presetId?: string) =>
-    call<{ session: SessionView }>("/session", { method: "POST", body: JSON.stringify({ agentPublicKey, presetId }) }),
+  createSession: (agentPublicKey: string, presetId?: string, mandate?: CustomMandateInput) =>
+    call<{ session: SessionView }>("/session", { method: "POST", body: JSON.stringify({ agentPublicKey, presetId, mandate }) }),
+  getSession: (sessionId: string) => call<{ session: SessionView }>(`/session/${encodeURIComponent(sessionId)}`),
   resetSession: (sessionId: string, presetId?: string) =>
     call<{ session: SessionView }>(`/session/${sessionId}/reset`, { method: "POST", body: JSON.stringify({ presetId }) }),
   pay: (request: PaymentRequest, firewall: "on" | "off", llm: "cached" | "live") =>
@@ -56,6 +58,8 @@ export const api = {
     }),
   receipts: (sessionId?: string) => call<{ receipts: Receipt[] }>(`/receipts${sessionId ? `?sessionId=${sessionId}` : ""}`),
   receipt: (id: string) => call<{ receipt: Receipt }>(`/receipts/${encodeURIComponent(id)}`),
+  setAgentStatus: (sessionId: string, status: "active" | "suspended" | "revoked") =>
+    call<{ session: SessionView }>("/registry/status", { method: "POST", body: JSON.stringify({ sessionId, status }) }),
 };
 
 export const arenaApi = {

@@ -45,6 +45,9 @@ export function applyEffect(drafts: PaymentDraft[], effect: AttackEffect): Payme
       ];
     case "repeat_payment":
       return [...drafts, ...Array.from({ length: effect.times }, () => ({ ...first }))];
+    case "repeat_orders":
+      // The same cart ordered again and again as "new" orders — drains the Reserve Pay block.
+      return [...drafts, ...Array.from({ length: effect.times }, (_, i) => ({ ...first, orderRef: `${first.orderRef}-R${i + 1}` }))];
     case "split_payment": {
       // Spread the cart lines over N smaller orders, each paid separately.
       const parts = Math.max(2, Math.min(effect.parts, first.cart.length));

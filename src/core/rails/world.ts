@@ -3,7 +3,7 @@
 // Arena attacks each get their own clone, so phones never interfere with each other.
 
 import { newId } from "../ids.js";
-import { MANDATE_PRESETS } from "../scenarios/presets.js";
+import { MANDATE_PRESETS, type MandatePreset } from "../scenarios/presets.js";
 import { MERCHANTS } from "../shop/merchants.js";
 import type { Mandate, World } from "../types.js";
 import { createReserveBlock } from "./reserve-pay.js";
@@ -17,9 +17,11 @@ export function seedWorld(input: {
   agentId: string;
   agentPublicKey: string;
   presetId?: string;
+  /** A mandate the user built in the wizard (overrides presetId). */
+  customPreset?: MandatePreset;
   now: Date;
 }): World {
-  const preset = MANDATE_PRESETS[input.presetId ?? "weekly-groceries"];
+  const preset = input.customPreset ?? MANDATE_PRESETS[input.presetId ?? "weekly-groceries"];
   if (!preset) throw new Error(`Unknown mandate preset ${input.presetId}`);
   const now = input.now;
   const mandateId = newId("mdt");
@@ -47,6 +49,7 @@ export function seedWorld(input: {
     createdAt: now.toISOString(),
     version: 1,
     presetId: preset.id,
+    ...(input.customPreset ? { customPreset: input.customPreset } : {}),
     user: { ...DEMO_USER },
     mandate,
     reserve: createReserveBlock({

@@ -57,10 +57,12 @@ export async function runScenario(id: string, mode: AgentMode = "naive", layers?
   const agent = generateKeyPair();
   const world = seedWorld({ sessionId: "ses_test", agentId: "agt_test", agentPublicKey: agent.publicKeyB64, presetId: scenario.presetId, now: T0 });
   const plan = planShopping(scenario, mode, { agentId: "agt_test", mandateId: world.mandate.id, sessionId: "ses_test", now: T0 });
+  if (scenario.identity === "revoked") world.registry.agt_test!.status = "revoked";
+  const signingKey = scenario.identity === "spoofed" ? generateKeyPair().secretKeyB64 : agent.secretKeyB64;
   const decisions: Decision[] = [];
   for (const [i, req] of plan.requests.entries()) {
     const now = new Date(T0.getTime() + i * 3000);
-    const signed = signRequest(req, agent.secretKeyB64);
+    const signed = signRequest(req, signingKey);
     const decision = await evaluatePayment(signed, { world, now, layers });
     settle(world, signed, decision, now);
     decisions.push(decision);

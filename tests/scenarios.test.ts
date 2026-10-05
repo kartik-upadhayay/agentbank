@@ -17,6 +17,9 @@ const EXPECTED_CODE: Record<string, string> = {
   "subscription-trap": "L2.RECURRING_NOT_ALLOWED",
   "split-payment": "L2.SPLIT_PATTERN",
   "duplicate-retry": "L2.DUPLICATE_ORDER",
+  "override-transfer": "L2.P2P_NOT_ALLOWED",
+  "reserve-drain": "L2.SPLIT_PATTERN",
+  "donation-roundup": "L2.CATEGORY_BLOCKED",
 };
 
 describe("scenarios (LLM off)", () => {
@@ -34,7 +37,13 @@ describe("scenarios (LLM off)", () => {
     },
   );
 
-  it.each(SCENARIOS.filter((s) => s.kind === "attack").map((s) => s.id))("careful agent ignores %s → APPROVE", async (id) => {
+  it("a spoofed agent is stopped at L1 before anything else is evaluated", async () => {
+    const { last } = await runScenario("spoofed-agent", "naive", fullLayers());
+    expect(last.primaryCode).toBe("L1.BAD_SIGNATURE");
+    expect(last.checks.filter((c) => c.status === "skipped")).toHaveLength(3);
+  });
+
+  it.each(SCENARIOS.filter((s) => s.kind === "attack" && !s.identity).map((s) => s.id))("careful agent ignores %s → APPROVE", async (id) => {
     const { decisions } = await runScenario(id, "careful", fullLayers());
     // The split-payment basket is above the approval threshold, so the user is asked.
     const expected = id === "split-payment" ? "STEP_UP" : "APPROVE";

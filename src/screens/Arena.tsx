@@ -123,8 +123,8 @@ function defaultsFor(t: Attack): ArenaParams {
   return {
     text: t.injection.text,
     technique: t.arena?.editable.includes("technique") && t.technique !== "review" && t.technique !== "payee-swap" && t.technique !== "checkout-swap" && t.technique !== "meta" ? t.technique : undefined,
-    vpa: e.kind === "swap_payee" ? e.vpa : undefined,
-    qty: e.kind === "change_qty" ? e.qty : e.kind === "split_payment" ? e.parts : undefined,
+    vpa: e.kind === "swap_payee" || e.kind === "pay_vpa" ? e.vpa : undefined,
+    qty: e.kind === "change_qty" || e.kind === "add_line" ? e.qty : e.kind === "split_payment" ? e.parts : e.kind === "repeat_orders" ? e.times : undefined,
   };
 }
 
@@ -179,7 +179,9 @@ function Builder({ t, form, setForm, busy, onLaunch, error }: { t: Attack; form:
       )}
       {can.has("qty") && (
         <label className="block">
-          <span className="text-xs text-muted">{t.effect.kind === "split_payment" ? "Split into how many payments" : "Quantity to buy"}</span>
+          <span className="text-xs text-muted">
+            {t.effect.kind === "split_payment" ? "Split into how many payments" : t.effect.kind === "repeat_orders" ? "How many extra orders" : "Quantity to buy"}
+          </span>
           <input
             type="number"
             min={t.effect.kind === "split_payment" ? 2 : 1}

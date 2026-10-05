@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { planShopping, type AgentLogLine, type AgentMode, type AgentPlan } from "../core/agent/scripted";
 import { signRequest } from "../core/agent/sign";
 import { verifyReceipt } from "../core/crypto/chain";
+import { generateKeyPair } from "../core/crypto/sign";
 import type { SessionView } from "../core/rails/view";
 import { scenarioById, SCENARIOS } from "../core/scenarios/presets";
 import type { CheckResult, Decision, PaymentRequest, Receipt } from "../core/types";
@@ -28,6 +29,22 @@ export interface PaymentStep {
 export type RunState = "idle" | "running" | "done";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const SESSION_KEY = "agentbank.sessionId";
+const readSessionId = () => {
+  try {
+    return sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+};
+const saveSessionId = (id: string) => {
+  try {
+    sessionStorage.setItem(SESSION_KEY, id);
+  } catch {
+    /* storage unavailable */
+  }
+};
+export const rememberSession = saveSessionId;
 const prefersReducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const verifies = (r: Receipt) => {
   if (!BANK_PUBKEY) return false;
@@ -72,14 +89,25 @@ export function useConsole() {
     [session],
   );
 
-  // On first load: open a session (fills the mandate and agent cards) and read the AI chain.
+  // On first load: reuse this tab's session (e.g. one made by the mandate wizard) or open a new
+  // one, and read the AI chain for the L4 chip.
   useEffect(() => {
-    api
-      .createSession(agentKeyPair().publicKeyB64)
-      .then(({ session }) => setSession(session))
-      .catch((e: Error) => setError(e.message));
+    const saved = readSessionId();
+    const open = saved
+      ? api.getSession(saved).catch(() => api.createSession(agentKeyPair().publicKeyB64))
+      : api.createSession(agentKeyPair().publicKeyB64);
+    open.then(({ session }) => setSession(session)).catch((e: Error) => setError(e.message));
     api.health().then(setHealth).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (session) saveSessionId(session.sessionId);
+  }, [session?.sessionId]);
+
+  /** Your own mandate (from the wizard) applies to every scenario until you switch back. */
+  const [demoGoals, setDemoGoals] = useState(false);
+  const customActive = session?.presetId === "custom" && !demoGoals;
+  const presetFor = (scenarioPreset: string) => (customActive ? "custom" : scenarioPreset);
 
   // Preview the shop page whenever the scenario changes (before running).
   useEffect(() => {
@@ -99,7 +127,7 @@ export function useConsole() {
     setStepUpIndex(null);
     try {
       const scenario = scenarioById(scenarioId)!;
-      const s = await ensureSession(scenario.presetId);
+      const s = await ensureSession(presetFor(scenario.presetId));
       const p = planShopping(scenario, mode, { agentId: s.mandate.agentId, mandateId: s.mandate.id, sessionId: s.sessionId, now: new Date() });
       setPlan(p);
 
@@ -110,7 +138,11 @@ export function useConsole() {
         await sleep(fast ? 0 : line.kind === "notice" || line.kind === "obey" ? 700 : 160);
       }
 
-      const { secretKeyB64 } = agentKeyPair();
+      // "Spoofed agent": an impostor signs with its own key instead of ShopPilot's registered one.
+      const secretKeyB64 = scenario.identity === "spoofed" ? generateKeyPair().secretKeyB64 : agentKeyPair().secretKeyB64;
+      if (scenario.identity === "spoofed") {
+        setLog((prev) => [...prev, { kind: "obey", text: "An impostor signs this payment with its own key — not ShopPilot's registered key." }]);
+      }
       for (const [i, unsigned] of p.requests.entries()) {
         if (!alive()) return;
         const payLine = p.log.filter((l) => l.kind === "pay")[i];
@@ -156,7 +188,7 @@ export function useConsole() {
       setError(e instanceof Error ? e.message : String(e));
       setRunState("idle");
     }
-  }, [ensureSession, firewall, llmMode, mode, scenarioId]);
+  }, [ensureSession, firewall, llmMode, mode, scenarioId, customActive]);
 
   const answerStepUp = useCallback(
     async (approve: boolean) => {
@@ -178,6 +210,20 @@ export function useConsole() {
     [session, stepUpIndex, steps],
   );
 
+  /** Revoke / suspend / reactivate the agent in the (simulated) UAP registry. */
+  const setAgentStatus = useCallback(
+    async (status: "active" | "suspended" | "revoked") => {
+      if (!session) return;
+      try {
+        const { session: s } = await api.setAgentStatus(session.sessionId, status);
+        setSession(s);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [session],
+  );
+
   const resetAll = useCallback(async () => {
     runId.current++;
     setSteps([]);
@@ -186,11 +232,11 @@ export function useConsole() {
     setError(null);
     setStepUpIndex(null);
     try {
-      setSession(await ensureSession(scenarioById(scenarioId)!.presetId));
+      setSession(await ensureSession(presetFor(scenarioById(scenarioId)!.presetId)));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [ensureSession, scenarioId]);
+  }, [ensureSession, scenarioId, customActive]);
 
   return {
     session,
@@ -223,6 +269,9 @@ export function useConsole() {
     answerStepUp,
     dismissStepUp: () => setStepUpIndex(null),
     openStepUp: (index: number) => setStepUpIndex(index),
+    setAgentStatus,
+    customActive,
+    useDemoGoals: () => setDemoGoals(true),
     lastL4,
   };
 }

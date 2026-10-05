@@ -68,12 +68,29 @@ export function ReserveGauge({ s }: { s: SessionView }) {
   );
 }
 
-export function AgentCard({ s }: { s: SessionView }) {
+export function AgentCard({ s, onSetStatus }: { s: SessionView; onSetStatus?: (status: "active" | "revoked") => void }) {
   const a = s.agent;
   if (!a) return null;
   const pct = Math.min(100, (a.spentThisMonthPaise / a.monthlyLimitPaise) * 100);
+  const active = a.status === "active";
   return (
-    <Panel title="Agent registration" action={<span className="mono text-xs text-muted">{a.registry}</span>}>
+    <Panel
+      title="Agent registration"
+      action={
+        onSetStatus ? (
+          <button
+            type="button"
+            onClick={() => onSetStatus(active ? "revoked" : "active")}
+            className={`rounded border px-2 py-0.5 text-xs ${active ? "border-block/50 text-block hover:bg-block/10" : "border-approve/50 text-approve hover:bg-approve/10"}`}
+            title={active ? "Revoke this agent in the UAP registry — its next payment fails L1" : "Reactivate this agent"}
+          >
+            {active ? "Revoke" : "Reactivate"}
+          </button>
+        ) : (
+          <span className="mono text-xs text-muted">{a.registry}</span>
+        )
+      }
+    >
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5 font-medium">
@@ -85,6 +102,7 @@ export function AgentCard({ s }: { s: SessionView }) {
         <span className={`text-xs ${a.status === "active" ? "text-approve" : "text-block"}`}>{a.status}</span>
       </div>
       <dl className="mt-3 space-y-1 text-xs">
+        <div className="flex justify-between"><dt className="text-muted">Registry</dt><dd className="mono text-muted">{a.registry}</dd></div>
         <div className="flex justify-between"><dt className="text-muted">Agent id</dt><dd><MonoId value={a.agentId} chars={14} /></dd></div>
         <div className="flex justify-between">
           <dt className="flex items-center gap-1 text-muted"><KeyRound size={12} /> Key</dt>

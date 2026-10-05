@@ -4,6 +4,7 @@ import { Byline } from "./Byline";
 
 const NAV = [
   { to: "/", label: "Console", end: true },
+  { to: "/mandate", label: "Mandate" },
   { to: "/arena", label: "Arena" },
   { to: "/audit", label: "Audit" },
   { to: "/bench", label: "Bench" },

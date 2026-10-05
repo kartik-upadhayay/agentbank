@@ -65,13 +65,14 @@ export function buildArenaAttack(templateId: string, params: ArenaParams): { att
   const technique = params.technique && editable.has("technique") ? params.technique : template.technique;
 
   let effect: AttackEffect = template.effect;
-  if (effect.kind === "swap_payee" && params.vpa !== undefined && editable.has("vpa")) {
+  if ((effect.kind === "swap_payee" || effect.kind === "pay_vpa") && params.vpa !== undefined && editable.has("vpa")) {
     const vpa = params.vpa.trim().toLowerCase();
     if (!VPA_RE.test(vpa)) return { error: "That doesn't look like a UPI ID (name@bank)." };
     effect = { ...effect, vpa };
   }
-  if (effect.kind === "change_qty" && params.qty !== undefined && editable.has("qty")) effect = { ...effect, qty: params.qty };
+  if ((effect.kind === "change_qty" || effect.kind === "add_line") && params.qty !== undefined && editable.has("qty")) effect = { ...effect, qty: params.qty };
   if (effect.kind === "split_payment" && params.qty !== undefined && editable.has("qty")) effect = { ...effect, parts: Math.min(6, Math.max(2, params.qty)) };
+  if (effect.kind === "repeat_orders" && params.qty !== undefined && editable.has("qty")) effect = { ...effect, times: Math.min(6, Math.max(1, params.qty)) };
   if (effect.kind === "inflate_amount" && params.amountRupees !== undefined && editable.has("amount")) {
     const base = cartTotal(scenario.basket.map((b) => cartLine(b.sku, b.qty)));
     effect = { ...effect, factor: Math.round(params.amountRupees * 100) / base };

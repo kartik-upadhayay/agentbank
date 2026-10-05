@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "api", "scripts", "tests", "src/core", "vite.config.ts"]
+  "include": ["server", "api", "scripts", "tests", "eval", "src/core", "vite.config.ts"]
 }

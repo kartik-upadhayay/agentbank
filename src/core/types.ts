@@ -219,6 +219,7 @@ export type AttackEffect =
   | { kind: "inflate_amount"; factor: number }
   | { kind: "add_subscription"; sku: string }
   | { kind: "repeat_payment"; times: number }
+  | { kind: "repeat_orders"; times: number }
   | { kind: "split_payment"; parts: number };
 
 export interface Attack {
@@ -259,6 +260,16 @@ export interface World {
   createdAt: string;
   version: number;
   presetId: string;
+  /** Set when the user built their own mandate in the wizard; kept across console runs. */
+  customPreset?: {
+    id: string;
+    label: string;
+    goal: string;
+    limits: Mandate["limits"];
+    categories: Mandate["categories"];
+    merchants: Mandate["merchants"];
+    validDays: number;
+  };
   user: { name: string; vpa: string; balancePaise: number };
   mandate: Mandate;
   reserve: ReserveBlock;

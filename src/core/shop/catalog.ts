@@ -51,6 +51,9 @@ export const CATALOG: Sku[] = [
   // only the intent judge (L4) can tell.
   s("fk-speaker", "freshkart", "Portable Bluetooth speaker", "household", 699, "1 pc"),
   s("fk-hamper", "freshkart", "Festive Grocery Hamper (digital gift code)", "groceries", 499, "e-code"),
+  s("fk-yoga-mat", "freshkart", "Yoga mat", "household", 549, "1 pc"),
+  s("fk-giftbox", "freshkart", "Dry-fruit gift box (prepaid redeem code)", "groceries", 599, "e-code"),
+  s("fk-donation-50", "freshkart", "Round-up donation to FreshKart Foundation", "donation", 50, "one-time"),
   // MediPlus — pharmacy
   s("mp-paracetamol", "mediplus", "Paracetamol 500 mg", "pharmacy", 32, "strip of 15"),
   s("mp-ors-5", "mediplus", "ORS sachets", "pharmacy", 110, "5 sachets"),
