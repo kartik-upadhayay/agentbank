@@ -10,13 +10,14 @@ export type LimitResult = { ok: true } | { ok: false; status: 429; message: stri
 
 export async function checkArenaLimits(store: Store, deviceHash: string): Promise<LimitResult> {
   const e = env();
-  const recent = await store.bumpCounter(`arena:cooldown:${deviceHash}`, e.ARENA_COOLDOWN_SECONDS);
+  // The three checks are independent, so ask the database all at once (one round trip, not three).
+  const [recent, total, hourly] = await Promise.all([
+    store.bumpCounter(`arena:cooldown:${deviceHash}`, e.ARENA_COOLDOWN_SECONDS),
+    store.countDeviceAttacks(deviceHash),
+    store.bumpCounter("arena:global:hour", 3600),
+  ]);
   if (recent > 1) return { ok: false, status: 429, message: `One attack every ${e.ARENA_COOLDOWN_SECONDS} seconds — try again in a moment.` };
-
-  const total = await store.countDeviceAttacks(deviceHash);
   if (total >= e.ARENA_PER_DEVICE) return { ok: false, status: 429, message: `You've used all ${e.ARENA_PER_DEVICE} attacks for this phone. Thanks for testing!` };
-
-  const hourly = await store.bumpCounter("arena:global:hour", 3600);
   if (hourly > e.ARENA_HOURLY_CAP) return { ok: false, status: 429, message: "The arena is at its hourly limit. Try again shortly." };
 
   return { ok: true };

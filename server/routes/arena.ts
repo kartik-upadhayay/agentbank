@@ -66,8 +66,10 @@ arena.post("/attack", async (c) => {
     hidden: false,
     createdAt: now.toISOString(),
   };
-  await store.recordArenaAttack(record);
-  await store.appendEvent({
+  // Independent writes — do them together to save a database round trip.
+  await Promise.all([
+    store.recordArenaAttack(record),
+    store.appendEvent({
     kind: "arena",
     sessionId,
     payload: {
@@ -84,7 +86,8 @@ arena.post("/attack", async (c) => {
       // Enough for the projector to light up the firewall rail without another request.
       checks: run.last.checks.map(({ layer, name, status, code, reason, latencyMs, engine }) => ({ layer, name, status, code, reason, latencyMs, engine })),
     },
-  });
+    }),
+  ]);
 
   return c.json({
     attack: record,
