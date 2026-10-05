@@ -16,7 +16,7 @@
 
 ## Entry point
 
-`src/core/engine/l4-intent.ts` → `makeIntentLayer()` · prompt: `src/core/llm/prompts/intent.v1.ts` · tests: `tests/l4.test.ts` · try it with real models: `npm run try-l4`
+`src/core/engine/l4-intent.ts` → `makeIntentLayer()` · prompt: `src/core/llm/prompts/intent.v2.ts` · tests: `tests/l4.test.ts` · try it with real models: `npm run try-l4`
 
 ## Judge questions
 

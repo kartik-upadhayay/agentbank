@@ -108,8 +108,14 @@ create policy "public read" on events        for select to anon, authenticated u
 create policy "public read" on arena_attacks for select to anon, authenticated using (true);
 -- worlds, verdict_cache, counters: no policies → only the server's secret key can touch them.
 
-grant select on scoreboard to anon, authenticated;
+-- Belt and braces: browsers may only READ the public tables; private tables are server-only.
+revoke insert, update, delete, truncate on all tables in schema public from anon, authenticated;
+revoke all on worlds, verdict_cache, counters from anon, authenticated;
+grant select on receipts, events, arena_attacks, scoreboard to anon, authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
 revoke execute on function bump_counter(text, integer) from public, anon, authenticated;
+grant execute on function bump_counter(text, integer) to service_role;
 
 -- ── Realtime: push new feed events and arena attacks to phones and the projector ──
 do $$ begin

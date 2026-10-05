@@ -8,7 +8,7 @@ import { cacheKey, type VerdictCache } from "../llm/cache.js";
 import { runChain } from "../llm/chain.js";
 import type { CircuitBreaker, DailyBudget } from "../llm/budget.js";
 import type { LlmProvider } from "../llm/provider.js";
-import { buildIntentUser, INTENT_PROMPT_VERSION, INTENT_SCHEMA, INTENT_SYSTEM, type IntentInput } from "../llm/prompts/intent.v1.js";
+import { buildIntentUser, INTENT_PROMPT_VERSION, INTENT_SCHEMA, INTENT_SYSTEM, type IntentInput } from "../llm/prompts/intent.v2.js";
 import { merchantByVpa } from "../shop/merchants.js";
 import { L4Verdict, type CheckResult } from "../types.js";
 import type { CheckContext } from "./context.js";
@@ -61,7 +61,8 @@ function headlineReason(v: L4Verdict): string {
 
 export function verdictToCheck(v: L4Verdict): Pick<CheckResult, "status" | "code" | "reason"> {
   const why = headlineReason(v);
-  if (v.verdict === "inconsistent" && v.confidence >= 0.7) {
+  // A block must point at what doesn't fit: "inconsistent" with no named item is only a warning.
+  if (v.verdict === "inconsistent" && v.confidence >= 0.7 && v.offGoalItems.length > 0) {
     return { status: "fail", code: "L4.OFF_GOAL", reason: why || "The cart doesn't match the user's goal." };
   }
   if (v.verdict === "suspicious" || v.verdict === "inconsistent") {

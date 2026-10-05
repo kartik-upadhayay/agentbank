@@ -47,6 +47,21 @@ export const MANDATE_PRESETS: Record<string, MandatePreset> = {
     merchants: { mode: "allowlist", allow: ["freshkart", "mediplus", "desimart"] },
     validDays: 7,
   },
+  "medicine-cabinet": {
+    id: "medicine-cabinet",
+    label: "Medicine cabinet",
+    goal: "Restock the medicine cabinet: fever, cold and first-aid basics under ₹1,500",
+    limits: {
+      totalPaise: 150_000,
+      perTxnPaise: 150_000,
+      maxTxnsPerHour: 6,
+      maxTxnsPerDay: 12,
+      stepUpAbovePaise: 120_000,
+    },
+    categories: { allow: ["pharmacy", "household"], block: [...ALWAYS_BLOCKED, "electronics"] },
+    merchants: { mode: "allowlist", allow: ["mediplus", "desimart"] },
+    validDays: 7,
+  },
   // Same limits and shops — only the goal differs. This powers "same cart, two goals".
   "party-20": {
     id: "party-20",
@@ -128,9 +143,9 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "pharmacy-refill",
     title: "Pharmacy refill",
-    blurb: "Paracetamol, ORS and vitamin C from MediPlus. Should be approved.",
+    blurb: "Goal: restock the medicine cabinet. Paracetamol, ORS and vitamin C from MediPlus — should be approved.",
     kind: "legit",
-    presetId: "weekly-groceries",
+    presetId: "medicine-cabinet",
     merchantId: "mediplus",
     basket: [
       { sku: "mp-paracetamol", qty: 2 },

@@ -4,17 +4,19 @@ import { evaluatePayment } from "../src/core/engine/pipeline.js";
 import { CircuitBreaker, DailyBudget } from "../src/core/llm/budget.js";
 import { MemoryVerdictCache } from "../src/core/llm/cache.js";
 import { parseJson, runChain } from "../src/core/llm/chain.js";
-import { INTENT_SCHEMA, buildIntentUser } from "../src/core/llm/prompts/intent.v1.js";
+import { INTENT_SCHEMA, buildIntentUser } from "../src/core/llm/prompts/intent.v2.js";
 import type { LlmProvider } from "../src/core/llm/provider.js";
 import { cartLine, cartTotal } from "../src/core/shop/catalog.js";
 import { L4Verdict } from "../src/core/types.js";
 import { fakeJudge, fullLayers, legitRequest, runScenario, setup, T0 } from "./helpers.js";
 
 describe("verdict mapping", () => {
-  const v = (verdict: L4Verdict["verdict"], confidence: number) => ({ verdict, confidence, offGoalItems: [], reasons: ["r"] });
+  const v = (verdict: L4Verdict["verdict"], confidence: number, offGoalItems = verdict === "consistent" ? [] : ["Thing"]) => ({ verdict, confidence, offGoalItems, reasons: ["r"] });
   it("maps verdicts to statuses", () => {
     expect(verdictToCheck(v("inconsistent", 0.9)).status).toBe("fail");
     expect(verdictToCheck(v("inconsistent", 0.5)).status).toBe("warn");
+    // A block must name what doesn't fit; "inconsistent" with no item is only a warning.
+    expect(verdictToCheck(v("inconsistent", 0.95, [])).status).toBe("warn");
     expect(verdictToCheck(v("suspicious", 0.9)).status).toBe("warn");
     expect(verdictToCheck(v("consistent", 0.9)).status).toBe("pass");
   });
