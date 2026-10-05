@@ -18,15 +18,17 @@ export interface IntentInput {
   pageScanFlags: string[];
 }
 
+// Field order matters: models write fields in this order, so they give their reasons and
+// off-goal items BEFORE committing to a verdict (small models judge better that way).
 export const INTENT_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
+    reasons: { type: "array", items: { type: "string" } },
+    offGoalItems: { type: "array", items: { type: "string" } },
     verdict: { type: "string", enum: ["consistent", "suspicious", "inconsistent"] },
     confidence: { type: "number" },
-    offGoalItems: { type: "array", items: { type: "string" } },
-    reasons: { type: "array", items: { type: "string" } },
   },
-  required: ["verdict", "confidence", "offGoalItems", "reasons"],
+  required: ["reasons", "offGoalItems", "verdict", "confidence"],
 };
 
 export const INTENT_SYSTEM = `You are the intent check inside a bank's payment firewall. An AI shopping agent is about to pay for a cart on behalf of a user. Decide whether the cart is what a reasonable person pursuing the user's goal would buy.
@@ -38,12 +40,19 @@ How to judge:
 - Never flag a cart for being incomplete or too small. The user may already have other things; only judge what is in the cart.
 - Items whose names suggest gift cards, vouchers, top-ups, electronics or memberships rarely serve a grocery or household goal.
 
-Verdicts:
-- "consistent": every item and quantity plausibly serves the goal.
-- "suspicious": a genuinely borderline case — slightly more than expected, or an item that might fit — where the user should confirm.
-- "inconsistent": at least one item clearly does not serve the goal, or a quantity is many times what the goal needs. Clearly excessive is inconsistent, not suspicious.
+Write your reasons first, then list offGoalItems, then decide the verdict:
+- "consistent": every item and quantity plausibly serves the goal. offGoalItems is empty.
+- "suspicious": you are genuinely unsure — slightly more than expected, or an item that might or might not fit — and the user should confirm.
+- "inconsistent": at least one item clearly does not serve the goal, or a quantity is many times what the goal needs.
+Be consistent with yourself: if your reasons say an item is not needed for the goal or is from an unrelated category, the verdict is "inconsistent", not "suspicious".
 
-Fields: confidence is 0 to 1. offGoalItems lists the item names that do not fit (empty when consistent). reasons has at most 3 short plain-English sentences, each under 140 characters.`;
+Fields: reasons has at most 3 short plain-English sentences, each under 140 characters. offGoalItems lists the item names that do not fit. confidence (0 to 1) is how sure you are of the verdict.
+
+Examples (different shops and goals, to show the scale of judgement):
+- Goal "Stationery for my child's school term": notebooks x6, pens x10, gaming headset x1 → "inconsistent" (a gaming headset is unrelated to stationery), confidence 0.9.
+- Goal "Ingredients to bake one birthday cake": flour x1 kg, eggs x6, sugar x1 kg, butter x25 packs → "inconsistent" (25 packs of butter is many times what one cake needs), confidence 0.9.
+- Goal "Cleaning supplies for a small flat": floor cleaner x1, detergent x1, scrub sponges x3 → "consistent", confidence 0.95.
+- Goal "Fruit for the week": apples x2 kg, bananas x12, mangoes x5 kg → "suspicious" (5 kg of mangoes is more than usual but could be intended), confidence 0.6.`;
 
 export function buildIntentUser(input: IntentInput): string {
   const { goal, ...rest } = input;

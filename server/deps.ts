@@ -40,7 +40,7 @@ export function getProviders(): LlmProvider[] {
   const e = env();
   providers = [];
   for (const name of list(e.LLM_CHAIN)) {
-    if (name === "ollama") providers.push(ollamaProvider({ url: e.OLLAMA_URL, model: e.OLLAMA_MODEL }));
+    if (name === "ollama") providers.push(ollamaProvider({ url: e.OLLAMA_URL, model: e.OLLAMA_MODEL, think: e.OLLAMA_THINK === "true" }));
     if (name === "openrouter" && e.OPENROUTER_API_KEY) providers.push(openRouterProvider({ apiKey: e.OPENROUTER_API_KEY, models: list(e.OPENROUTER_MODELS) }));
     if (name === "gemini" && e.GEMINI_API_KEY) providers.push(geminiProvider({ apiKey: e.GEMINI_API_KEY, models: list(e.GEMINI_MODEL) }));
   }

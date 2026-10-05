@@ -47,6 +47,8 @@ function toGeminiSchema(schema: JsonSchema): JsonSchema {
       if (k === "additionalProperties" || k === "$schema" || k === "maxItems" || k === "maxLength") continue;
       out[k] = walk(v);
     }
+    // Gemini orders output fields alphabetically unless told otherwise — keep our order.
+    if (out.properties && typeof out.properties === "object") out.propertyOrdering = Object.keys(out.properties);
     return out;
   };
   return walk(schema) as JsonSchema;

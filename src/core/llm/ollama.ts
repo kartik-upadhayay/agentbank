@@ -3,7 +3,7 @@
 
 import { describeError, postJson, ProviderError, type LlmProvider, type LlmRequest } from "./provider.js";
 
-export function ollamaProvider(opts: { url: string; model: string }): LlmProvider {
+export function ollamaProvider(opts: { url: string; model: string; think?: boolean }): LlmProvider {
   return {
     name: "ollama",
     models: [opts.model],
@@ -14,7 +14,8 @@ export function ollamaProvider(opts: { url: string; model: string }): LlmProvide
           {
             model: opts.model,
             stream: false,
-            think: false, // no long hidden reasoning — we want a fast, short JSON answer
+            // Thinking = the model reasons privately before answering: better judgement, a few seconds slower.
+            think: opts.think ?? false,
             keep_alive: "1h", // keep the model loaded in memory between payments
             format: req.schema, // Ollama forces the output to match this JSON schema
             options: { temperature: 0, num_ctx: 4096 },

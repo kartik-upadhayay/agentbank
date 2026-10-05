@@ -43,6 +43,7 @@ for (const id of scenarios) {
     const eng = c.engine ? `  [${c.engine.provider}/${c.engine.model}${c.engine.cached ? " cached" : ""}]` : "";
     console.log(`   ${c.layer} ${c.status.padEnd(7)} ${c.code.padEnd(22)} ${Math.round(c.latencyMs)} ms${eng}  ${c.reason}`);
     if (c.layer === "L4" && c.evidence.attempts && (c.evidence.attempts as string[]).length) console.log(`      attempts: ${(c.evidence.attempts as string[]).join(" | ")}`);
+    if (c.layer === "L4" && c.evidence.verdict) console.log(`      verdict: ${JSON.stringify(c.evidence.verdict)}`);
   }
   console.log(`   → ${d.outcome} (${Date.now() - t0} ms)`);
 }

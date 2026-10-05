@@ -52,8 +52,15 @@ export function buildIntentInput(ctx: CheckContext, prior: CheckResult[]): Inten
   };
 }
 
+/** The most useful sentence to show: one that names an off-goal item, else the first reason. */
+function headlineReason(v: L4Verdict): string {
+  const words = v.offGoalItems.flatMap((i) => i.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+  const naming = v.verdict !== "consistent" ? v.reasons.find((r) => words.some((w) => r.toLowerCase().includes(w))) : undefined;
+  return naming ?? v.reasons[0] ?? (v.offGoalItems.length ? `${v.offGoalItems.join(", ")} doesn't fit the goal.` : "");
+}
+
 export function verdictToCheck(v: L4Verdict): Pick<CheckResult, "status" | "code" | "reason"> {
-  const why = v.reasons[0] ?? (v.offGoalItems.length ? `${v.offGoalItems.join(", ")} doesn't fit the goal.` : "");
+  const why = headlineReason(v);
   if (v.verdict === "inconsistent" && v.confidence >= 0.7) {
     return { status: "fail", code: "L4.OFF_GOAL", reason: why || "The cart doesn't match the user's goal." };
   }
