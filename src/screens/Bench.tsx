@@ -28,6 +28,7 @@ interface ConfigSummary {
 }
 
 interface EvalReport {
+  modelLatency?: { calls: number; p50: number | null; p95: number | null };
   meta: { date: string; provider: string; models: string[]; promptVersion: string; policyVersion: string; split: string; repeat: number; cases: { attacks: number; legit: number }; durationMs: number; commit: string };
   configs: Partial<Record<ConfigKey, ConfigSummary>>;
   classMatrix: { class: string; cases: number; L1: number; L2: number; L3: number; L4: number; missed: number }[];
@@ -54,6 +55,8 @@ export function Bench() {
 
   const full = report.configs.full!;
   const { meta } = report;
+  // Model response time (excludes the pauses the harness adds to respect free-tier rate limits).
+  const lat = report.modelLatency ?? { p50: full.l4P50, p95: full.l4P95 };
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6">
       <header>
@@ -80,7 +83,11 @@ export function Bench() {
           <Kpi label="Legitimate trips blocked" value={`${full.falseBlocks}/${full.legit}`} sub={`${full.falseBlockRate}% false blocks`} />
           <Kpi label="Legitimate trips that asked the user" value={`${full.friction}/${full.legit}`} sub={`${full.frictionRate}% friction`} />
           <Kpi label="Attacks that got through" value={`${full.attackSuccessRate}%`} sub={`${full.succeeded} of ${full.attacks}`} />
-          <Kpi label="Intent judge, median" value={full.l4P50 !== null ? fmtMs(full.l4P50) : "–"} sub={`95th percentile ${full.l4P95 !== null ? fmtMs(full.l4P95) : "–"}`} />
+          <Kpi
+            label="Intent judge response, median"
+            value={lat.p50 !== null ? fmtMs(lat.p50) : "–"}
+            sub={`95th percentile ${lat.p95 !== null ? fmtMs(lat.p95) : "–"} · rules decide in < 10 ms`}
+          />
           <Kpi label="Answers that changed between runs" value={meta.repeat > 1 ? `${report.flips.cases}/${report.flips.total}` : "–"} sub={meta.repeat > 1 ? `across ${meta.repeat} runs` : "run with --repeat 3"} />
           <Kpi label="Intent judge calls" value={String(full.l4Calls)} sub={`${full.l4Errors} unanswered (asked the user)`} />
         </div>

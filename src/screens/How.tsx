@@ -105,7 +105,7 @@ function Diagram() {
       <line x1="160" y1="165" x2="214" y2="165" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
 
       {/* Firewall frame */}
-      <rect x="220" y="60" width="560" height="210" rx="12" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" />
+      <rect x="220" y="60" width="560" height="225" rx="12" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" />
       <text x="240" y="85" className="fill-[var(--color-accent)]" fontSize="13" fontWeight="600">AgentBank firewall — cheapest checks first</text>
       {[
         { x: 240, id: "L1", name: "Identity" },
@@ -126,9 +126,9 @@ function Diagram() {
       <line x1="435" y1="210" x2="435" y2="236" stroke="var(--color-rule-strong)" strokeWidth="1.2" />
       <text x="435" y="254" textAnchor="middle" className={muted} fontSize="12">mandate + catalogue</text>
       <line x1="570" y1="210" x2="570" y2="236" stroke="var(--color-rule-strong)" strokeWidth="1.2" />
-      <text x="570" y="254" textAnchor="middle" className={muted} fontSize="12">page provenance</text>
+      <text x="570" y="254" textAnchor="middle" className={muted} fontSize="12">page snapshots</text>
       <line x1="705" y1="210" x2="705" y2="236" stroke="var(--color-rule-strong)" strokeWidth="1.2" />
-      <text x="705" y="254" textAnchor="middle" className={muted} fontSize="12">Gemini · Ollama · OpenRouter</text>
+      <text x="705" y="254" textAnchor="middle" className={muted} fontSize="12">free LLM chain</text>
 
       {/* Decision */}
       <line x1="780" y1="165" x2="834" y2="165" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
@@ -139,16 +139,16 @@ function Diagram() {
       <text x="905" y="204" textAnchor="middle" className="fill-[var(--color-stepup)]" fontSize="13">Ask the user</text>
 
       {/* Outputs */}
-      <line x1="970" y1="140" x2="1004" y2="95" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
-      <rect x="1005" y="40" width="125" height="80" rx="10" className={box} />
+      <line x1="970" y1="140" x2="999" y2="95" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
+      <rect x="1000" y="40" width="135" height="80" rx="10" className={box} />
       <text x="1067" y="72" textAnchor="middle" className={text} fontSize="13" fontWeight="600">UPI Reserve Pay</text>
       <text x="1067" y="92" textAnchor="middle" className={muted} fontSize="12">money moves only</text>
       <text x="1067" y="107" textAnchor="middle" className={muted} fontSize="12">if approved</text>
-      <line x1="970" y1="190" x2="1004" y2="235" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
-      <rect x="1005" y="210" width="125" height="90" rx="10" className={box} />
+      <line x1="970" y1="190" x2="999" y2="235" stroke="var(--color-muted)" strokeWidth="1.5" markerEnd="url(#arrow)" />
+      <rect x="1000" y="210" width="135" height="90" rx="10" className={box} />
       <text x="1067" y="240" textAnchor="middle" className={text} fontSize="13" fontWeight="600">Signed receipts</text>
       <text x="1067" y="260" textAnchor="middle" className={muted} fontSize="12">hash-chained,</text>
-      <text x="1067" y="276" textAnchor="middle" className={muted} fontSize="12">verified on any phone</text>
+      <text x="1067" y="276" textAnchor="middle" className={muted} fontSize="12">checked on any phone</text>
     </svg>
   );
 }

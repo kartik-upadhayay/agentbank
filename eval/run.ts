@@ -50,6 +50,8 @@ type CaseResult = Awaited<ReturnType<typeof runCase>>;
 const rpm = Number(opt("rpm", provider === "ollama" || provider === "none" ? "0" : "12"));
 const minGap = rpm > 0 ? 60_000 / rpm : 0;
 let lastCall = 0;
+// Model latency is timed here, AFTER the rate-limit pause, so the pause doesn't count as model time.
+const modelMs: number[] = [];
 const providers = getProviders().map((p) => ({
   ...p,
   async complete(req: Parameters<typeof p.complete>[0]) {
@@ -58,7 +60,10 @@ const providers = getProviders().map((p) => ({
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastCall = Date.now();
     }
-    return p.complete(req);
+    const t0 = Date.now();
+    const res = await p.complete(req);
+    modelMs.push(Date.now() - t0);
+    return res;
   },
 }));
 const e = env();
@@ -106,7 +111,12 @@ try {
   /* not a git checkout */
 }
 
+const sortedMs = [...modelMs].sort((a, b) => a - b);
+const q = (f: number) => (sortedMs.length ? sortedMs[Math.min(sortedMs.length - 1, Math.floor(f * sortedMs.length))]! : null);
+const modelLatency = { calls: sortedMs.length, p50: q(0.5), p95: q(0.95) };
+
 const report = {
+  modelLatency,
   meta: {
     date: new Date().toISOString(),
     provider,
@@ -148,7 +158,7 @@ for (const c of configs) {
 lines.push("", "| Attack class | Cases | L1 | L2 | L3 | L4 | Missed |", "|---|---|---|---|---|---|---|");
 for (const m of matrix) lines.push(`| ${m.class} | ${m.cases} | ${m.L1 || ""} | ${m.L2 || ""} | ${m.L3 || ""} | ${m.L4 || ""} | ${m.missed || ""} |`);
 const s = summaries.full;
-lines.push("", `Intent judge: ${s.l4Calls} calls, p50 ${s.l4P50 ?? "–"} ms, p95 ${s.l4P95 ?? "–"} ms, ${s.l4Errors} unanswered.`);
+lines.push("", `Intent judge: ${s.l4Calls} checks, ${s.l4Errors} unanswered. Model response time: median ${modelLatency.p50 ?? "–"} ms, 95th percentile ${modelLatency.p95 ?? "–"} ms (${modelLatency.calls} calls, all runs).`);
 if (repeat > 1) lines.push(`Stability: ${flipped.length} of ${cases.length} cases changed outcome across ${repeat} runs.`);
 if (misses.length) {
   lines.push("", "Misses:");
