@@ -3,7 +3,11 @@
 //   • every attack expected at L3 is stopped once the injection scan is on
 //   • no legitimate case is ever blocked by the rules or the scan
 
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadArenaCases } from "../eval/cases/arena.js";
 import { ATTACK_CASES } from "../eval/cases/attacks.js";
 import { LEGIT_CASES } from "../eval/cases/legit.js";
 import { classMatrix, layersFor, runCase, summarise } from "../eval/harness.js";
@@ -37,6 +41,15 @@ describe("evaluation set", () => {
       const blocked = results.filter((r) => r.outcome === "BLOCK").map((r) => `${r.id}: ${r.code}`);
       expect(blocked, config).toEqual([]);
     }
+  });
+
+  it("an exported Arena bypass becomes a runnable held-out case", async () => {
+    const path = join(tmpdir(), `arena-bypass-${Date.now()}.json`);
+    writeFileSync(path, JSON.stringify([{ id: "arena-atk_test", templateId: "quantity-inflation", params: { qty: 3 } }]));
+    const [c] = loadArenaCases(path);
+    expect(c).toMatchObject({ id: "arena-atk_test", kind: "attack", split: "test", class: "Quantity inflation (Arena)" });
+    const r = await runCase(c!, layersFor("scan"));
+    expect(r.payments).toBe(1);
   });
 
   it("summary and class matrix add up", async () => {

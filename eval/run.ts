@@ -42,6 +42,7 @@ const { getProviders } = await import("../server/deps.js");
 const { env } = await import("../server/env.js");
 const { ATTACK_CASES } = await import("./cases/attacks.js");
 const { LEGIT_CASES } = await import("./cases/legit.js");
+const { loadArenaCases } = await import("./cases/arena.js");
 const { CONFIG_LABEL, classMatrix, flips, layersFor, runCase, summarise } = await import("./harness.js");
 type ConfigName = "rules" | "scan" | "full";
 type CaseResult = Awaited<ReturnType<typeof runCase>>;
@@ -73,7 +74,8 @@ const l4 = makeIntentLayer({
   timeoutMs: (p) => (p === "ollama" ? e.OLLAMA_TIMEOUT_MS : e.CLOUD_TIMEOUT_MS),
 });
 
-let cases = [...ATTACK_CASES, ...LEGIT_CASES].filter((c) => split === "all" || c.split === split);
+// Arena bypasses (npm run export-arena-cases) join the held-out attacks.
+let cases = [...ATTACK_CASES, ...loadArenaCases(), ...LEGIT_CASES].filter((c) => split === "all" || c.split === split);
 if (limit > 0) cases = cases.slice(0, limit);
 const configs: ConfigName[] = ablation ? ["rules", "scan", "full"] : ["full"];
 

@@ -11,7 +11,7 @@
   --color-rule-strong: #2b3a52;
   --color-text: #e5e9f0;
   --color-muted: #8b95a7;
-  --color-faint: #5b6577;
+  --color-faint: #7a8496; /* 4.7:1 on panels — readable small print (WCAG AA) */
   --color-accent: #2dd4bf;
   --color-approve: #22c55e;
   --color-block: #ef4444;
