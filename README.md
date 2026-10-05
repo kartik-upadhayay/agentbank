@@ -23,7 +23,7 @@ Outcome: **Approve**, **Block**, or **Step-up** (ask the user, in English or ह
 
 1. **UPI-native** — modelled on NPCI's announced Unified Agent Protocol and UPI Reserve Pay.
 2. **Intent, not just limits** — catches attacks that stay inside limits and allowed categories.
-3. **Live Attack Arena** — judges attack the agent from their own phones *(Phase 3)*.
+3. **Live Attack Arena** — judges scan a QR code and attack the agent from their own phones; every attempt shows up on the projector in about a second, with a receipt they can verify on their phone.
 
 ## Run it
 

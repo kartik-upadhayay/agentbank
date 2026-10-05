@@ -30,6 +30,14 @@ Steps for running AgentBank on a Windows laptop. Run every command in a terminal
 3. Check which models answer: open http://localhost:8787/api/health?probe=1
 4. Try the AI judge on its own: `npm run try-l4`
 
+## Attack Arena (Supabase — shared live state for phones)
+
+1. supabase.com → sign in → **New project** → name `agentbank`, region **South Asia (Mumbai)**, free plan.
+2. In the project: **SQL Editor** → **New query** → paste everything from `supabase/migrations/001_init.sql` → **Run**.
+3. **Project Settings → API Keys**: copy the Project URL, the publishable/anon key and the secret/service_role key into the Supabase lines at the bottom of `.env.local`.
+4. Restart `npm run dev`. `http://localhost:8787/api/health` should say `"store": "supabase"`.
+5. The day before and the morning of a demo: `npm run warm-cache` (pre-computes AI answers) and open the Supabase dashboard once (free projects pause after about a week of no use).
+
 ## Every day
 
 - `npm run dev` — start the app
