@@ -3,13 +3,15 @@
 //   centre: pick a scenario, run the agent, watch it read the shop page (X-ray shows attacks)
 //   right:  the firewall deciding, the verdict, and the bank's signed receipt
 
-import { Play, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
+import { Play, RotateCcw, ShieldCheck, ShieldOff, Swords } from "lucide-react";
 import { useState } from "react";
 import { formatRupees } from "../core/money";
 import { SCENARIOS } from "../core/scenarios/presets";
 import { attackById } from "../core/shop/attacks/catalogue";
+import { useArenaFeed } from "../lib/useArenaFeed";
 import { useConsole, type ConsoleState, type PaymentStep } from "../lib/useConsole";
 import { AgentLog } from "../ui/AgentLog";
+import { ArenaBoard, ArenaLatest } from "../ui/ArenaBoard";
 import { DecisionStamp } from "../ui/DecisionStamp";
 import { LlmChip } from "../ui/LlmChip";
 import { Pipeline } from "../ui/Pipeline";
@@ -21,6 +23,8 @@ import { ShopPage } from "../ui/ShopPage";
 
 export function Console() {
   const c = useConsole();
+  const [arenaMode, setArenaMode] = useState(false);
+  const feed = useArenaFeed(arenaMode);
   const [picked, setPicked] = useState<number | null>(null);
   const stepIndex = picked !== null && picked < c.steps.length ? picked : c.steps.length - 1;
   const step = c.steps[stepIndex];
@@ -44,13 +48,24 @@ export function Console() {
 
       {/* ── Centre ───────────────────────────── */}
       <div className="min-w-0 space-y-4">
-        <Controls c={c} running={running} onRun={() => { setPicked(null); void c.run(); }} />
+        <Controls c={c} running={running} arenaMode={arenaMode} setArenaMode={setArenaMode} onRun={() => { setPicked(null); void c.run(); }} />
         {c.error && c.session && <p role="alert" className="rounded-md border border-block/40 bg-block/10 px-3 py-2 text-sm text-block">{c.error}</p>}
-        {c.plan && <ShopPage page={c.plan.page} xray={c.xray} onXray={c.setXray} />}
-        <AgentLog lines={c.log} mode={c.mode} />
+        {arenaMode ? (
+          <ArenaBoard feed={feed} />
+        ) : (
+          <>
+            {c.plan && <ShopPage page={c.plan.page} xray={c.xray} onXray={c.setXray} />}
+            <AgentLog lines={c.log} mode={c.mode} />
+          </>
+        )}
       </div>
 
       {/* ── Right ────────────────────────────── */}
+      {arenaMode ? (
+        <div className="min-w-0">
+          <ArenaLatest feed={feed} />
+        </div>
+      ) : (
       <div className="min-w-0 space-y-4">
         {c.steps.length > 1 && (
           <div className="flex items-center gap-2 text-sm" role="tablist" aria-label="Payments in this run">
@@ -103,6 +118,7 @@ export function Console() {
         {step?.followUp && <ReceiptCard receipt={step.followUp.receipt} verified={step.followUp.verified} />}
         {step?.receipt && step.status === "done" && <ReceiptCard receipt={step.receipt} verified={step.verified} />}
       </div>
+      )}
 
       <StepUpSheet
         step={c.stepUpStep}
@@ -115,7 +131,19 @@ export function Console() {
   );
 }
 
-function Controls({ c, running, onRun }: { c: ConsoleState; running: boolean; onRun: () => void }) {
+function Controls({
+  c,
+  running,
+  onRun,
+  arenaMode,
+  setArenaMode,
+}: {
+  c: ConsoleState;
+  running: boolean;
+  onRun: () => void;
+  arenaMode: boolean;
+  setArenaMode: (v: boolean) => void;
+}) {
   const legit = SCENARIOS.filter((s) => s.kind === "legit");
   const attacks = SCENARIOS.filter((s) => s.kind === "attack");
   // Attacks that stay inside every rule — the reason the intent judge (L4) exists.
@@ -166,6 +194,12 @@ function Controls({ c, running, onRun }: { c: ConsoleState; running: boolean; on
             ]}
           />
         </div>
+        <Toggle
+          checked={arenaMode}
+          onChange={setArenaMode}
+          disabled={running}
+          label={<span className="flex items-center gap-1.5"><Swords size={15} className={arenaMode ? "text-accent" : "text-muted"} /> Live arena</span>}
+        />
         <div className="ml-auto flex items-center gap-3">
           {c.session && <MonoId value={c.session.sessionId} chars={16} />}
           <button

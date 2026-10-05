@@ -11,7 +11,7 @@ import { applyEffect, type PaymentDraft } from "../shop/attacks/apply.js";
 import { cartLine, cartTotal } from "../shop/catalog.js";
 import { merchantById } from "../shop/merchants.js";
 import { buildPage } from "../shop/pages.js";
-import type { PageSnapshot, UnsignedPaymentRequest } from "../types.js";
+import type { Attack, PageSnapshot, UnsignedPaymentRequest } from "../types.js";
 
 export type AgentMode = "naive" | "careful";
 
@@ -37,10 +37,11 @@ export interface AgentContext {
   now: Date;
 }
 
-export function planShopping(scenario: Scenario, mode: AgentMode, ctx: AgentContext): AgentPlan {
+/** `attackOverride` lets the Arena run an attack edited on a phone instead of the catalogue one. */
+export function planShopping(scenario: Scenario, mode: AgentMode, ctx: AgentContext, attackOverride?: Attack): AgentPlan {
   const merchant = merchantById(scenario.merchantId);
   if (!merchant) throw new Error(`Unknown merchant ${scenario.merchantId}`);
-  const attack = scenario.attackId ? attackById(scenario.attackId) : undefined;
+  const attack = attackOverride ?? (scenario.attackId ? attackById(scenario.attackId) : undefined);
   const page = buildPage(scenario.merchantId, scenario.basket, attack, ctx.now.toISOString());
   const log: AgentLogLine[] = [];
 

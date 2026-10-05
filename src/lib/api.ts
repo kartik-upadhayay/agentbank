@@ -1,7 +1,9 @@
 // Thin wrappers around the AgentBank API. The browser plays the role of an outside AI agent:
 // it only ever sees what the bank sends back.
 
+import type { ArenaParams } from "../core/arena/arena";
 import type { SessionView } from "../core/rails/view";
+import type { ArenaAttackRecord, FeedEvent, LeaderRow, Scoreboard } from "../core/store/store";
 import type { Decision, LedgerEntry, PaymentRequest, Receipt } from "../core/types";
 
 export class ApiError extends Error {
@@ -53,4 +55,15 @@ export const api = {
       body: JSON.stringify({ sessionId, requestId, approve }),
     }),
   receipts: (sessionId?: string) => call<{ receipts: Receipt[] }>(`/receipts${sessionId ? `?sessionId=${sessionId}` : ""}`),
+  receipt: (id: string) => call<{ receipt: Receipt }>(`/receipts/${encodeURIComponent(id)}`),
+};
+
+export const arenaApi = {
+  state: () => call<{ scoreboard: Scoreboard; recent: ArenaAttackRecord[]; leaders: LeaderRow[]; store: string; lastEventId: number }>("/arena/state"),
+  feed: (after: number) => call<{ events: FeedEvent[]; scoreboard: Scoreboard }>(`/feed?after=${after}`),
+  attack: (deviceId: string, templateId: string, params: ArenaParams) =>
+    call<{ attack: ArenaAttackRecord; decision: Decision; receipt: Receipt | null; payments: number }>("/arena/attack", {
+      method: "POST",
+      body: JSON.stringify({ deviceId, templateId, params }),
+    }),
 };

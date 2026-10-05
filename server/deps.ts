@@ -5,24 +5,28 @@ import { checkInjection } from "../src/core/engine/l3-injection.js";
 import { makeIntentLayer } from "../src/core/engine/l4-intent.js";
 import type { PipelineLayers } from "../src/core/engine/pipeline.js";
 import { CircuitBreaker, DailyBudget } from "../src/core/llm/budget.js";
-import { MemoryVerdictCache } from "../src/core/llm/cache.js";
+import type { VerdictCache } from "../src/core/llm/cache.js";
 import { geminiProvider } from "../src/core/llm/gemini.js";
 import { ollamaProvider } from "../src/core/llm/ollama.js";
 import { openRouterProvider } from "../src/core/llm/openrouter.js";
 import type { LlmProvider } from "../src/core/llm/provider.js";
 import { MemoryStore } from "../src/core/store/memory.js";
 import type { Store } from "../src/core/store/store.js";
+import { SupabaseStore } from "../src/core/store/supabase.js";
 import { env } from "./env.js";
 
 let store: Store | null = null;
 let providers: LlmProvider[] | null = null;
-let cache: MemoryVerdictCache | null = null;
 let budget: DailyBudget | null = null;
 const breaker = new CircuitBreaker(120_000);
 
+/** Supabase when configured (shared by Vercel, the laptop and phones), otherwise in-memory. */
 export function getStore(): Store {
-  // Supabase store arrives in Phase 3; until then everything is in memory.
-  if (!store) store = new MemoryStore();
+  if (store) return store;
+  const e = env();
+  const haveSupabase = !!(e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY);
+  if (e.STORE === "supabase" && !haveSupabase) throw new Error("STORE=supabase but SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are missing.");
+  store = haveSupabase && e.STORE !== "memory" ? new SupabaseStore(e.SUPABASE_URL!, e.SUPABASE_SERVICE_ROLE_KEY!) : new MemoryStore();
   return store;
 }
 
@@ -47,9 +51,9 @@ export function getProviders(): LlmProvider[] {
   return providers;
 }
 
-export function getCache(): MemoryVerdictCache {
-  if (!cache) cache = new MemoryVerdictCache();
-  return cache;
+/** Verdict cache lives in the store, so on Supabase every instance shares the same answers. */
+export function getCache(): VerdictCache {
+  return getStore().verdictCache;
 }
 
 export function getBudget(): DailyBudget {

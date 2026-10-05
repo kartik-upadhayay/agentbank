@@ -4,12 +4,13 @@
 
 import { Hono } from "hono";
 import { formatRupees } from "../src/core/money.js";
-import { getBudget, getCache, getProviders } from "./deps.js";
+import { getBudget, getProviders, getStore } from "./deps.js";
 import { env } from "./env.js";
 import { pay } from "./routes/pay.js";
 import { receipts } from "./routes/receipts.js";
 import { session } from "./routes/session.js";
 import { stepup } from "./routes/stepup.js";
+import { arena, feed } from "./routes/arena.js";
 
 export const app = new Hono().basePath("/api");
 
@@ -17,6 +18,8 @@ app.route("/session", session);
 app.route("/pay", pay);
 app.route("/stepup", stepup);
 app.route("/receipts", receipts);
+app.route("/arena", arena);
+app.route("/feed", feed);
 
 // GET /api/health          — configuration at a glance
 // GET /api/health?probe=1  — also sends one tiny request to each AI provider (uses quota)
@@ -49,11 +52,10 @@ app.get("/health", async (c) => {
     service: "agentbank",
     time: new Date().toISOString(),
     runtime: e.VERCEL ? "vercel" : "local",
-    store: e.STORE,
+    store: getStore().kind,
     bankKey: e.BANK_SIGNING_KEY ? e.BANK_KEY_ID : "missing",
     llm,
     llmBudget: getBudget().usage(),
-    cachedVerdicts: getCache().size,
     coreCheck: formatRupees(150000), // proves shared src/core code runs on the server
   });
 });

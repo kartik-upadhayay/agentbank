@@ -6,7 +6,11 @@ import { z } from "zod";
 const EnvSchema = z.object({
   BANK_SIGNING_KEY: z.string().min(40).optional(),
   BANK_KEY_ID: z.string().default("bank-dev"),
-  STORE: z.enum(["memory", "supabase"]).default("memory"),
+  // auto = use Supabase when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set, otherwise memory.
+  STORE: z.enum(["auto", "memory", "supabase"]).default("auto"),
+  ARENA_HOURLY_CAP: z.coerce.number().default(400),
+  ARENA_PER_DEVICE: z.coerce.number().default(15),
+  ARENA_COOLDOWN_SECONDS: z.coerce.number().default(8),
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   LLM_CHAIN: z.string().default("gemini,ollama,openrouter"),
