@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildIntentInput, makeIntentLayer, verdictToCheck } from "../src/core/engine/l4-intent.js";
 import { evaluatePayment } from "../src/core/engine/pipeline.js";
 import { CircuitBreaker, DailyBudget } from "../src/core/llm/budget.js";
 import { MemoryVerdictCache } from "../src/core/llm/cache.js";
 import { parseJson, runChain } from "../src/core/llm/chain.js";
+import { openRouterProvider } from "../src/core/llm/openrouter.js";
 import { INTENT_SCHEMA, buildIntentUser } from "../src/core/llm/prompts/intent.v2.js";
 import type { LlmProvider } from "../src/core/llm/provider.js";
 import { cartLine, cartTotal } from "../src/core/shop/catalog.js";
@@ -52,6 +53,24 @@ describe("LLM chain", () => {
     expect(r.attempts[0]).toMatch(/down/);
   });
 
+  it("gives up at the overall deadline instead of waiting on slow providers", async () => {
+    const hang = () => new Promise<string>(() => {});
+    let reachedSecond = false;
+    const t0 = Date.now();
+    const r = await runChain(
+      [provider("gemini", hang), provider("openrouter", async () => { reachedSecond = true; return ok; })],
+      req,
+      L4Verdict,
+      undefined,
+      undefined,
+      60,
+    );
+    expect(r.ok).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(r.attempts.join(" ")).toMatch(/deadline/);
+    expect(reachedSecond).toBe(false);
+  });
+
   it("repairs one malformed answer from the same provider", async () => {
     let calls = 0;
     const r = await runChain([provider("gemini", async () => (++calls === 1 ? "sure! {verdict: maybe" : ok))], req, L4Verdict);
@@ -86,6 +105,23 @@ describe("LLM chain", () => {
   it("parses fenced JSON and fixes small slips", () => {
     const r = parseJson('```json\n{"verdict":"Inconsistent","confidence":"85","reasons":["x"]}\n```', L4Verdict);
     expect(r.ok && r.value).toEqual({ verdict: "inconsistent", confidence: 0.85, offGoalItems: [], reasons: ["x"] });
+  });
+
+  it("OpenRouter: a free model that was withdrawn (404) falls through to the next model", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      const { model } = JSON.parse(String(init.body)) as { model: string };
+      asked.push(model);
+      if (model === "gone:free") return new Response(JSON.stringify({ error: { message: "This model is unavailable for free.", code: 404 } }), { status: 404 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: ok } }] }), { status: 200 });
+    });
+    try {
+      const r = await openRouterProvider({ apiKey: "k", models: ["gone:free", "works:free"] }).complete(req);
+      expect(r.model).toBe("works:free");
+      expect(asked).toEqual(["gone:free", "works:free"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -6,7 +6,7 @@ Screen: the console at `/` on the projector (1920×1080, browser zoom 100%). Sec
 
 **The day before**
 - `npm run warm-cache` — pre-computes every AI answer used in the demo (they show as "cached", instant).
-- Open the Supabase dashboard once (free projects pause after ~7 days idle).
+- Open the Supabase dashboard (free projects pause after ~7 days idle). If the project says **Paused**, click **Restore** (takes a few minutes); then, with `npm run dev` running, `npm run check-supabase` should pass all 12 checks.
 - Open https://agentbank-phi.vercel.app/arena on your phone on mobile data — make sure it loads.
 
 **Morning of**
@@ -29,7 +29,7 @@ Screen: the console at `/` on the projector (1920×1080, browser zoom 100%). Sec
 | **1:15** | Pick **Voucher upsell** → Run (blocked, L2). Optional: **Revoke** on the agent card → Run → blocked at L1 → **Reactivate**. | "Gift vouchers, subscriptions, transfers, paying twice — rules catch those instantly. But UPI Reserve Pay has limits too. So what do we add?" |
 | **1:30** | Pick **Quantity inflation** → Run. | "This one stays inside every limit. Allowed category, verified shop, under budget. 17 packs of biscuits for one week's groceries." L1–L3 green, L4 red: *Blocked*. "Rules pass it. Our intent check doesn't." |
 | **1:45** | Pick **Party for 20** → Run. | "Now the exact same cart — but the user's goal is snacks for a party of 20." → *Approved*. "**Same cart, two goals. Rules can't tell them apart. Intent can.** And the AI can only say no — it can never overrule a rule." |
-| **2:00** | Toggle **Live arena**. QR fills the screen. | "Don't take our word for it. Scan this, pick an attack, write your own hidden text, and try to get it past us." Wait for 2–3 arrivals; point at the firewall replaying each one. "Each one runs through the real firewall — and you can verify your receipt on your own phone." |
+| **2:00** | Toggle **Live arena**. The QR code and live scoreboard replace the shop page. | "Don't take our word for it. Scan this, pick an attack, write your own hidden text, and try to get it past us." Wait for 2–3 arrivals; point at the firewall replaying each one. "Each one runs through the real firewall — and you can verify your receipt on your own phone." |
 | **2:40** | Switch to the **Bench** tab. | "We tested 60 cases. On the 40 held out from tuning: rules alone stop 70% of attacks, adding the injection scan 85%, and the full firewall 100% — with zero honest purchases blocked, the same answer three runs in a row. And with no internet, the model on this laptop still stops 19 of 20." |
 | **2:55** | Back to console. | "UPI is building the rails for AI agents. AgentBank is the trust layer on top. Thank you." |
 
@@ -41,7 +41,7 @@ Numbers on the Bench are from `npm run eval -- --provider gemini --split test --
 |---|---|
 | Venue wifi down | Laptop on phone hotspot. If no internet at all: the console still works — Gemini fails over to the local model on the GPU. The Arena needs internet (phones on mobile data are fine). |
 | An AI answer is slow | Make sure **Cached** is selected (warm-cache pre-computed them). |
-| Supabase is paused or down | In `.env.local` set `STORE=memory`, restart `npm run dev`, run `npx vite --host`, and give judges on your hotspot the laptop's address instead of the QR. |
+| Supabase is paused or down | In `.env.local` set `STORE=memory`. Stop `npm run dev` and instead run `npm run dev:api` in one terminal and `npx vite --host` in a second (both at once would clash on port 5173). Give judges on your hotspot the laptop's address instead of the QR. The AI cache lives in Supabase, so intent answers are live (a few seconds each). |
 | Vercel cold start on first phone | Open `/arena` on your own phone a minute before the Arena segment. |
 | Rude text in the Arena | Hover the attack in the ticker → the eye icon hides it from the projector. |
 | Everything is broken | Play the backup video (`docs/backup-demo.webm`). |

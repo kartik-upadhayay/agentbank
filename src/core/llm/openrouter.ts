@@ -29,7 +29,8 @@ export function openRouterProvider(opts: { apiKey: string; models: string[] }): 
           const j = json as { choices?: { message?: { content?: string } }[]; error?: { message?: string } } | null;
           const text = j?.choices?.[0]?.message?.content;
           if (status === 200 && text) return { text, provider: "openrouter", model };
-          const retryable = status === 429 || status >= 500 || status === 200;
+          // 404 = this model was withdrawn or is no longer free — try the next one.
+          const retryable = status === 429 || status === 404 || status >= 500 || status === 200;
           last = new ProviderError("openrouter", model, j?.error?.message ?? `HTTP ${status}`, retryable);
           if (!retryable) throw last;
         } catch (e) {

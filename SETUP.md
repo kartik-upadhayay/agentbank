@@ -74,7 +74,7 @@ Vercel environment variables (already set; set them again only if the key change
 ```
 npx vercel env add BANK_SIGNING_KEY production --value <value> --force --yes
 ```
-Needed: `BANK_SIGNING_KEY`, `BANK_KEY_ID`, `VITE_BANK_PUBKEY`, `VITE_BANK_KEY_ID`, `STORE=memory`, `LLM_CHAIN=gemini,openrouter`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`.
+Needed: `BANK_SIGNING_KEY`, `BANK_KEY_ID`, `VITE_BANK_PUBKEY`, `VITE_BANK_KEY_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `LLM_CHAIN=gemini,openrouter`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`. Leave `STORE` unset (or `supabase`): the live site uses Supabase so phones and the laptop share one Arena — `/api/health` should say `"store": "supabase"`.
 
 ## If something goes wrong
 

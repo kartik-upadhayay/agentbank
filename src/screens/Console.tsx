@@ -209,7 +209,7 @@ function Controls({
           label={<span className="flex items-center gap-1.5"><Swords size={15} className={arenaMode ? "text-accent" : "text-muted"} /> Live arena</span>}
         />
         <div className="ml-auto flex items-center gap-3">
-          {c.session && <MonoId value={c.session.sessionId} chars={16} />}
+          {c.session && <MonoId value={c.session.sessionId} chars={16} className="max-sm:hidden" />}
           <button
             type="button"
             onClick={() => void c.resetAll()}

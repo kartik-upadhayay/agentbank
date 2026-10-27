@@ -1,7 +1,8 @@
 // The fallback chain: ask providers in order (Ollama → OpenRouter → Gemini). For each one,
 // check the answer against the schema; if it's malformed, ask once more to repair it; if the
 // provider fails, move to the next. If nobody gives a valid answer, report failure — the
-// firewall then asks the user (fails closed) instead of guessing.
+// firewall then asks the user (fails closed) instead of guessing. An optional overall deadline
+// caps the whole chain: per-call timeouts alone add up (models × providers × repair) to a minute.
 
 import type { z } from "zod";
 import type { CircuitBreaker, DailyBudget } from "./budget.js";
@@ -17,9 +18,15 @@ export async function runChain<T>(
   schema: z.ZodType<T>,
   budget?: DailyBudget,
   breaker?: CircuitBreaker,
+  deadlineMs?: number,
 ): Promise<ChainResult<T>> {
   const attempts: string[] = [];
+  const endAt = deadlineMs === undefined ? Infinity : Date.now() + deadlineMs;
   for (const p of providers) {
+    if (Date.now() >= endAt) {
+      attempts.push(`deadline of ${deadlineMs} ms reached`);
+      break;
+    }
     if (budget && !budget.canSpend(p.name)) {
       attempts.push(`${p.name}: daily budget used up`);
       continue;
@@ -32,7 +39,7 @@ export async function runChain<T>(
     for (let round = 0; round < 2; round++) {
       try {
         budget?.spend(p.name);
-        const res = await p.complete(request);
+        const res = await withDeadline(p.complete(request), endAt, deadlineMs);
         breaker?.reset(p.name);
         const parsed = parseJson(res.text, schema);
         if (parsed.ok) return { ok: true, value: parsed.value, provider: res.provider, model: res.model, attempts };
@@ -51,6 +58,19 @@ export async function runChain<T>(
     }
   }
   return { ok: false, attempts };
+}
+
+/** The provider's answer, or a timeout error once the chain's deadline passes (the call is abandoned). */
+function withDeadline<T>(work: Promise<T>, endAt: number, deadlineMs: number | undefined): Promise<T> {
+  if (endAt === Infinity) return work;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(Object.assign(new Error(`deadline of ${deadlineMs} ms reached`), { name: "TimeoutError" })),
+      Math.max(0, endAt - Date.now()),
+    );
+  });
+  return Promise.race([work, expired]).finally(() => clearTimeout(timer));
 }
 
 export function parseJson<T>(text: string, schema: z.ZodType<T>): { ok: true; value: T } | { ok: false; error: string } {

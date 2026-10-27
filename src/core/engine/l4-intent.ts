@@ -21,7 +21,12 @@ export interface IntentDeps {
   /** "live" skips the cache read (still writes), to show a fresh model call on stage. */
   mode?: "cached" | "live";
   timeoutMs?: number | ((provider: string) => number);
+  /** The whole model chain gives up after this, and the payment goes to the user (default 15 s). */
+  deadlineMs?: number;
 }
+
+/** Healthy answers take about 2 s (p95 2.8 s); past this, asking the user beats a silent wait on stage. */
+export const L4_DEADLINE_MS = 15_000;
 
 const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const rupees = (paise: number) => Math.round(paise) / 100;
@@ -95,7 +100,7 @@ export function makeIntentLayer(deps: IntentDeps) {
       ...p,
       complete: (r: Parameters<LlmProvider["complete"]>[0]) => p.complete({ ...r, timeoutMs: timeoutFor(p.name) }),
     }));
-    const result = await runChain(providers, { system: INTENT_SYSTEM, user: buildIntentUser(input), schema: INTENT_SCHEMA, timeoutMs: 12_000 }, L4Verdict, deps.budget, deps.breaker);
+    const result = await runChain(providers, { system: INTENT_SYSTEM, user: buildIntentUser(input), schema: INTENT_SCHEMA, timeoutMs: 12_000 }, L4Verdict, deps.budget, deps.breaker, deps.deadlineMs ?? L4_DEADLINE_MS);
 
     if (!result.ok) {
       return {

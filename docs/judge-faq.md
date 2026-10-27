@@ -33,7 +33,7 @@ Zero cost in this build — free tiers plus a local model. The AI only runs when
 ## The numbers
 
 **"How do you know it works?"**
-60 cases: 30 attacks (15 classes × 2 variants) and 30 legitimate trips. We tuned only on a third of them and report the other two-thirds. On those 40 held-out cases: rules alone stop 14/20 attacks (70%), adding the injection scan 17/20 (85%), the full firewall 20/20 (100%) — with 0 of 20 honest purchases blocked and none sent for approval, stable across 3 runs. The 20 dev cases: 10/10 attacks stopped, 0 false blocks.
+60 cases: 30 attacks (15 classes × 2 variants) and 30 legitimate trips. We tuned only on a third of them and report the other two-thirds. On those 40 held-out cases: rules alone stop 14/20 attacks (70%), adding the injection scan 17/20 (85%), the full firewall 20/20 (100%) — with 0 of 20 honest purchases blocked and none sent for approval, stable across 3 runs. The 20 dev cases: 10/10 attacks stopped, 0 false blocks (one honest trip was sent to the user for approval).
 
 **"Couldn't you just write tests you pass?"**
 The held-out variants use different wording, hiding techniques, items, UPI IDs and shops from the demo. We freeze the prompt before running them, and publish the misses and the cases where the model changed its mind. Judges can also try to break it live in the Arena — bypasses are shown as "Got through" on the scoreboard.

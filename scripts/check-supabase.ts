@@ -22,6 +22,17 @@ const expect = (ok: boolean, label: string) => {
   if (!ok) failures++;
 };
 
+// If the project can't be reached at all, every "public cannot …" check below would pass for the
+// wrong reason (the request failed, not the security rule) — so stop here and say why.
+{
+  const { error } = await sb.from("receipts").select("seq", { count: "exact", head: true });
+  if (error && /fetch failed|ENOTFOUND|ECONNREFUSED|network/i.test(error.message)) {
+    console.log(`FAIL  Supabase is unreachable (${error.message}).`);
+    console.log("\nFree projects pause after about a week without use: open the Supabase dashboard and click Restore, then run this again.");
+    process.exit(1);
+  }
+}
+
 for (const t of ["receipts", "events", "arena_attacks", "scoreboard"]) {
   const { error } = await sb.from(t).select("*").limit(1);
   expect(!error, `public can read ${t}${error ? ` (${error.message})` : ""}`);

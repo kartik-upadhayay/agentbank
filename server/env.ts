@@ -21,7 +21,7 @@ const EnvSchema = z.object({
   OLLAMA_THINK: z.enum(["true", "false"]).default("false"),
   OPENROUTER_API_KEY: z.string().optional(),
   // Free models change often — check https://openrouter.ai/models?q=free and update here.
-  OPENROUTER_MODELS: z.string().default("nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-31b-it:free,qwen/qwen3.8-27b:free"),
+  OPENROUTER_MODELS: z.string().default("google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"),
   OPENROUTER_DAILY_BUDGET: z.coerce.number().default(45),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite,gemini-3.8-flash"),
