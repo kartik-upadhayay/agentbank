@@ -2,6 +2,8 @@
 
 **The trust layer for India's AI-agent payments.**
 
+![AgentBank blocking a payment to a lookalike UPI ID](docs/screenshot.jpg)
+
 AI agents are starting to shop and pay over UPI on people's behalf. AgentBank is a payment firewall that sits between the agent and the money: every payment the agent tries to make is checked before a single rupee moves — and every decision gets a signed, tamper-evident receipt.
 
 Everything is simulated: no real money, bank or UPI APIs.
