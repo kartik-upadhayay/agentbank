@@ -63,5 +63,6 @@ See [SETUP.md](SETUP.md). In short: `npm install` → `npm run gen-keys` → `np
 - `eval/` — evaluation cases and harness · `tests/` — automated checks (`npm test`)
 - `docs/` — overview, architecture, demo script, judge FAQ, and one page per module in `docs/modules/`
 
----
-AgentBank · Kartik Upadhayay
+## Licence
+
+Copyright (c) 2026 Kartik Upadhayay. All rights reserved. This code is public for viewing and evaluation only; see [LICENSE](LICENSE). Please ask before reusing any part of it.
